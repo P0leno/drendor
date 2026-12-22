@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="abm-currentColor-tb">
+      <rect x="350" y="0" width="324" height="450"/>
+      <rect x="350" y="574" width="324" height="450"/>
+    </clipPath>
+    <clipPath id="abm-currentColor-lr">
+      <rect x="0" y="340" width="440" height="344"/>
+      <rect x="584" y="340" width="440" height="344"/>
+    </clipPath>
+    <mask id="abm-currentColor-maskA" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect x="0" y="0" width="1024" height="1024" fill="#ffffff"/>
+      <g clip-path="url(#abm-currentColor-lr)">
+        <g transform="rotate(-36 512 512)">
+          <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="#000000" stroke-width="122"/>
+        </g>
+      </g>
+    </mask>
+    <mask id="abm-currentColor-maskB" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect x="0" y="0" width="1024" height="1024" fill="#ffffff"/>
+      <g clip-path="url(#abm-currentColor-tb)">
+        <g transform="rotate(36 512 512)">
+          <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="#000000" stroke-width="122"/>
+        </g>
+      </g>
+    </mask>
+  </defs>
+  <g stroke="currentColor">
+      <g mask="url(#abm-currentColor-maskA)">
+        <g transform="rotate(36 512 512)"><rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke-width="86"/></g>
+      </g>
+      <g mask="url(#abm-currentColor-maskB)">
+        <g transform="rotate(-36 512 512)"><rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke-width="86"/></g>
+      </g>
+    </g>
+</svg>

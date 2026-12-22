@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+      <linearGradient id="pic-color-dark-cr" x1="15%" y1="10%" x2="88%" y2="88%">
+        <stop offset="0%" stop-color="#ff6b86"/>
+        <stop offset="28%" stop-color="#ff385c"/>
+        <stop offset="65%" stop-color="#e11d48"/>
+        <stop offset="100%" stop-color="#881337"/>
+      </linearGradient>
+      <linearGradient id="pic-color-dark-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+        <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="pic-color-dark-glow" x="-40%" y="-40%" width="180%" height="180%">
+        <feDropShadow dx="0" dy="0" stdDeviation="14" flood-color="#ff385c" flood-opacity="0.45"/>
+      </filter>
+  </defs>
+  <g>
+        <path d="M 538 148 C 350 156 196 312 192 504 C 190 568 206 628 236 680 L 178 784 C 170 798 184 812 198 804 L 314 748 C 378 794 458 820 544 818 C 682 814 800 726 848 602 C 854 584 834 574 820 586 C 752 652 664 688 566 688 C 414 688 308 584 308 446 C 308 326 394 226 538 176 C 556 170 556 146 538 148 Z" fill="url(#pic-color-dark-cr)"/>
+        <path d="M 498 172 C 344 196 226 332 222 496 C 220 558 236 616 264 666 L 218 752 C 254 694 268 654 256 614 C 244 574 238 534 242 490 C 254 342 356 218 498 172 Z" fill="url(#pic-color-dark-spec)"/>
+        <path d="M 332 732 C 402 778 486 798 574 790 C 676 780 762 722 812 634 C 752 706 668 754 568 762 C 482 770 402 758 332 732 Z" fill="url(#pic-color-dark-spec)" opacity="0.75"/>
+        <path d="M 558 326 C 569.2 427.2 594.8 452.8 696 464 C 594.8 475.2 569.2 500.8 558 602 C 546.8 500.8 521.2 475.2 420 464 C 521.2 452.8 546.8 427.2 558 326 Z" fill="#f5f2ef" filter="url(#pic-color-dark-glow)"/>
+      </g>
+</svg>

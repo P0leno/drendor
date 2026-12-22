@@ -4,8 +4,6 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
-  Pause,
-  Play,
   Plus,
   Sparkles,
   X,
@@ -25,7 +23,6 @@ import { lockAppleScroll, raf, ScrollInertia } from '../lib/appleMotion';
 
 type MonthsOption = 1 | 3 | 6 | 12;
 type PresetFilterId = 'all' | 'hits' | 'shops' | 'channels' | 'funnels' | 'services';
-type UpgraderId = 'vps' | 'old_builder' | 'freelance';
 
 interface RicModalPayload {
   eyebrow: string;
@@ -80,43 +77,6 @@ const PINNED_CHAPTERS = [
     desc: 'Подключайте Telegram Stars, CryptoBot, xRocket и СБП за минуту. Все поступления приходят напрямую на ваши счета — Drendor не берёт процент с продаж.',
   },
 ];
-
-const UPGRADER_MAP: Record<
-  UpgraderId,
-  {
-    label: string;
-    gain: string;
-    rows: Array<{ title: string; drPct: number; basePct: number; drVal: string; baseVal: string }>;
-  }
-> = {
-  vps: {
-    label: 'Свой сервер (VPS) и ручной код',
-    gain: 'Запуск в 10 раз быстрее и без администрирования',
-    rows: [
-      { title: 'Время до запуска бота и Mini App', drPct: 96, basePct: 16, drVal: '3 минуты', baseVal: '2–4 дня' },
-      { title: 'Затраты на сервер в первую неделю', drPct: 100, basePct: 28, drVal: '0 ₽', baseVal: 'от 600 ₽/мес' },
-      { title: 'Домен и защищённый HTTPS для Mini App', drPct: 98, basePct: 22, drVal: 'Автоматически', baseVal: 'Ручная настройка' },
-    ],
-  },
-  old_builder: {
-    label: 'Обычный конструктор ботов',
-    gain: 'Боты, Mini Apps и хостинг в одном кабинете',
-    rows: [
-      { title: 'Конструктор и хостинг Mini Apps', drPct: 96, basePct: 14, drVal: '12 форматов', baseVal: 'Нет в базовом плане' },
-      { title: 'Цветные кнопки и премиум-эмодзи Telegram', drPct: 95, basePct: 20, drVal: 'Встроено', baseVal: 'Только обычный текст' },
-      { title: 'Работа бота после пробного периода', drPct: 100, basePct: 15, drVal: 'Остаётся онлайн', baseVal: 'Останавливается' },
-    ],
-  },
-  freelance: {
-    label: 'Заказ разработки на стороне',
-    gain: 'Экономия бюджета и полный контроль над правками',
-    rows: [
-      { title: 'Сборка сценария, базы и приёма оплат', drPct: 98, basePct: 12, drVal: 'За 1 вечер', baseVal: '1–2 недели' },
-      { title: 'Обновление цен, текстов и акций', drPct: 100, basePct: 16, drVal: 'Сами за минуту', baseVal: 'Ожидание и доплата' },
-      { title: 'Бюджет для проверки идеи', drPct: 96, basePct: 10, drVal: '0 ₽ (7 дней)', baseVal: 'от 15 000 ₽' },
-    ],
-  },
-};
 
 const DISCOUNTS: Record<MonthsOption, number> = { 1: 1, 3: 0.9, 6: 0.82, 12: 0.7 };
 
@@ -268,8 +228,6 @@ export const HomePage: React.FC = () => {
   const [wordProgress, setWordProgress] = useState(0.14);
   const [activeChapter, setActiveChapter] = useState(0);
   const [chapterLockedByClick, setChapterLockedByClick] = useState(false);
-  const [diagramPaused, setDiagramPaused] = useState(false);
-  const [diagramRestartKey, setDiagramRestartKey] = useState(0);
   const [aiEmojiConsent, setAiEmojiConsent] = useState(true);
   const [selectedMiniAppIdx, setSelectedMiniAppIdx] = useState(0);
   const [payDemoRub, setPayDemoRub] = useState(490);
@@ -279,8 +237,7 @@ export const HomePage: React.FC = () => {
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugResult, setSlugResult] = useState<SubdomainCheckResponse | null>(null);
 
-  // Upgrader + Pricing + Modals
-  const [upgraderBase, setUpgraderBase] = useState<UpgraderId>('vps');
+  // Pricing + Modals
   const [months, setMonths] = useState<MonthsOption>(1);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [ricModal, setRicModal] = useState<RicModalPayload | null>(null);
@@ -393,7 +350,6 @@ export const HomePage: React.FC = () => {
   );
   const visiblePresets = showAllPresets ? filteredPresets : filteredPresets.slice(0, 6);
 
-  const activeUpgrader = UPGRADER_MAP[upgraderBase];
   const activeMiniApp = MINIAPP_ARCHETYPES[selectedMiniAppIdx] || MINIAPP_ARCHETYPES[0];
 
   return (
@@ -473,9 +429,6 @@ export const HomePage: React.FC = () => {
            ===================================================================== */}
         <section ref={statementRef} className="aw-statement-band" data-moment="word-highlight">
           <div className="aw-wrap">
-            <div className="aw-mono-tag aw-crimson" style={{ marginBottom: 24 }}>
-              01 · ПОДХОД DRENDOR
-            </div>
             <p className="aw-word-highlight">
               {STATEMENT_TOKENS.map((tk, i) => {
                 const threshold = i / STATEMENT_TOKENS.length;
@@ -503,9 +456,6 @@ export const HomePage: React.FC = () => {
         <section ref={pinnedRef} className="aw-paper-band theme-light" data-moment="pinned-chapters">
           <div className="aw-wrap">
             <div style={{ marginBottom: 42 }}>
-              <div className="aw-mono-tag aw-crimson" style={{ marginBottom: 10 }}>
-                02 · ВОЗМОЖНОСТИ ПЛАТФОРМЫ
-              </div>
               <h2 className="aw-h2" style={{ color: '#141213', maxWidth: 720 }}>
                 Всё необходимое для работы в Telegram.
               </h2>
@@ -550,89 +500,60 @@ export const HomePage: React.FC = () => {
 
               {/* Right Sticky Obsidian Product Stage */}
               <div className="aw-sticky-stage">
-                {/* Chapter 01: Live Pulsing Comet Lanes Diagram */}
+                {/* Chapter 01: Redesigned Clean Architecture Stage */}
                 {activeChapter === 0 && (
                   <div
-                    onMouseEnter={() => setDiagramRestartKey((k) => k + 1)}
-                    style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 20 }}
+                    style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 22 }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div>
-                        <div className="aw-mono-tag aw-crimson">АВТОМАТИЗАЦИЯ СЦЕНАРИЕВ</div>
-                        <div style={{ fontSize: 18, fontWeight: 600, marginTop: 4 }}>
-                          Как бот обрабатывает обращения
-                        </div>
+                    <div>
+                      <div style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-0.02em', color: '#f5f2ef' }}>
+                        От сообщения до результата — 4 шага
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setDiagramPaused((p) => !p)}
-                        aria-label={diagramPaused ? 'Возобновить анимацию схемы' : 'Остановить анимацию схемы'}
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: '50%',
-                          border: '1px solid rgba(255,255,255,0.16)',
-                          background: '#191619',
-                          color: '#f5f2ef',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {diagramPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
-                      </button>
+                      <p style={{ margin: '6px 0 0', fontSize: 14, color: '#9b9498', lineHeight: 1.5 }}>
+                        Собирайте логику блоками на холсте. Бот обновляется мгновенно, без простоя и перезапуска.
+                      </p>
                     </div>
 
-                    <svg
-                      key={diagramRestartKey}
-                      viewBox="0 0 640 290"
-                      width="100%"
-                      height="270"
-                      role="img"
-                      aria-label="Схема обработки команд в Drendor: Telegram -> Drendor -> Оплата, База клиентов, Публикация в канал"
-                    >
-                      <defs>
-                        <linearGradient id="awComet" x1="0" y1="0" x2="1" y2="0">
-                          <stop offset="0%" stopColor="#e11d48" stopOpacity="0" />
-                          <stop offset="60%" stopColor="#e11d48" stopOpacity="0.9" />
-                          <stop offset="100%" stopColor="#ff6b86" stopOpacity="1" />
-                        </linearGradient>
-                      </defs>
-
-                      <path d="M 148 145 L 252 145" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" fill="none" />
-                      <path d="M 382 145 C 425 145, 425 56, 468 56" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" fill="none" />
-                      <path d="M 382 145 L 468 145" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" fill="none" />
-                      <path d="M 382 145 C 425 145, 425 234, 468 234" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" fill="none" />
-
-                      <path d="M 148 145 L 252 145" stroke="url(#awComet)" strokeWidth="2.6" fill="none" className={`aw-comet-path ${diagramPaused ? 'is-paused' : ''}`} />
-                      <path d="M 382 145 C 425 145, 425 56, 468 56" stroke="url(#awComet)" strokeWidth="2.6" fill="none" className={`aw-comet-path ${diagramPaused ? 'is-paused' : ''}`} style={{ animationDelay: '0.35s' }} />
-                      <path d="M 382 145 L 468 145" stroke="url(#awComet)" strokeWidth="2.6" fill="none" className={`aw-comet-path ${diagramPaused ? 'is-paused' : ''}`} style={{ animationDelay: '0.7s' }} />
-                      <path d="M 382 145 C 425 145, 425 234, 468 234" stroke="url(#awComet)" strokeWidth="2.6" fill="none" className={`aw-comet-path ${diagramPaused ? 'is-paused' : ''}`} style={{ animationDelay: '1.05s' }} />
-
-                      <rect x="14" y="114" width="134" height="62" rx="14" fill="#171417" stroke="rgba(255,255,255,0.14)" />
-                      <text x="30" y="140" fill="#f5f2ef" fontSize="13" fontWeight="600" fontFamily="Onest, sans-serif">Клиент в чате</text>
-                      <text x="30" y="160" fill="#9b9498" fontSize="11" fontFamily="JetBrains Mono, monospace">/start · Кнопка</text>
-
-                      <rect x="252" y="106" width="130" height="78" rx="16" fill="#1f0910" stroke="#e11d48" strokeWidth="1.5" />
-                      <text x="270" y="139" fill="#ffffff" fontSize="14" fontWeight="700" fontFamily="Unbounded, sans-serif">DRENDOR</text>
-                      <text x="270" y="162" fill="#ff6b86" fontSize="11" fontFamily="JetBrains Mono, monospace">Облако 24/7</text>
-
-                      <rect x="468" y="25" width="158" height="62" rx="14" fill="#171417" stroke="rgba(255,255,255,0.14)" />
-                      <text x="484" y="51" fill="#f5f2ef" fontSize="12.5" fontWeight="600" fontFamily="Onest, sans-serif">Приём оплаты</text>
-                      <text x="484" y="70" fill="#9b9498" fontSize="10.5" fontFamily="JetBrains Mono, monospace">Stars · USDT · СБП</text>
-
-                      <rect x="468" y="114" width="158" height="62" rx="14" fill="#171417" stroke="rgba(255,255,255,0.14)" />
-                      <text x="484" y="140" fill="#f5f2ef" fontSize="12.5" fontWeight="600" fontFamily="Onest, sans-serif">Выдача и база</text>
-                      <text x="484" y="159" fill="#9b9498" fontSize="10.5" fontFamily="JetBrains Mono, monospace">Ключи · CRM-запись</text>
-
-                      <rect x="468" y="203" width="158" height="62" rx="14" fill="#171417" stroke="rgba(255,255,255,0.14)" />
-                      <text x="484" y="229" fill="#f5f2ef" fontSize="12.5" fontWeight="600" fontFamily="Onest, sans-serif">Пост в канал</text>
-                      <text x="484" y="248" fill="#9b9498" fontSize="10.5" fontFamily="JetBrains Mono, monospace">Модерация · Архив</text>
-                    </svg>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {[
+                        { step: '01', title: 'Клиент нажимает /start или кнопку', meta: 'Триггер' },
+                        { step: '02', title: 'Проверка подписки и сохранение в базу', meta: 'Условие + БД' },
+                        { step: '03', title: 'Счёт через Stars, CryptoBot или СБП', meta: 'Оплата 0%' },
+                        { step: '04', title: 'Автовыдача ключа, роли или поста в канал', meta: 'Мгновенно' },
+                      ].map((row, idx) => (
+                        <div
+                          key={row.step}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 14,
+                            padding: '14px 16px',
+                            borderRadius: 14,
+                            background: idx === 2 ? 'rgba(225, 29, 72, 0.14)' : 'rgba(255, 255, 255, 0.035)',
+                            border: idx === 2 ? '1px solid rgba(225, 29, 72, 0.45)' : '1px solid rgba(255, 255, 255, 0.08)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                            <span className="aw-mono-tag" style={{ color: idx === 2 ? '#ff6b86' : '#7c7579', fontSize: 11 }}>
+                              {row.step}
+                            </span>
+                            <span style={{ fontSize: 14.5, fontWeight: 600, color: '#f5f2ef' }}>
+                              {row.title}
+                            </span>
+                          </div>
+                          <span
+                            className="aw-mono-tag"
+                            style={{ fontSize: 10.5, color: idx === 2 ? '#ff8ea2' : '#9b9498', whiteSpace: 'nowrap' }}
+                          >
+                            {row.meta}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.10)', paddingTop: 16 }}>
-                      <span className="aw-mono-tag" style={{ color: '#9b9498' }}>ОБНОВЛЕНИЕ БЕЗ ПЕРЕЗАПУСКА</span>
+                      <span style={{ fontSize: 13, color: '#9b9498' }}>14 модулей · горячее сохранение</span>
                       <Link to="/studio/demo" className="aw-btn aw-btn-primary aw-btn-sm">
                         <span>Открыть редактор</span>
                         <ArrowUpRight size={15} />
@@ -852,57 +773,50 @@ export const HomePage: React.FC = () => {
                 />
               </div>
 
-              {/* Right Hosting Philosophy + Comparison */}
+              {/* Right Hosting Philosophy + Speed Metrics */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
                 <div>
-                  <div className="aw-mono-tag aw-crimson" style={{ marginBottom: 10 }}>
-                    03 · ОБЛАЧНЫЙ ХОСТИНГ 24/7
-                  </div>
                   <h2 className="aw-h2" style={{ marginBottom: 14 }}>
                     7 дней Pro бесплатно.
                     <br />
                     Затем бот остаётся онлайн.
                   </h2>
                   <p style={{ margin: 0, fontSize: 16, lineHeight: 1.56, color: '#a39ba0' }}>
-                    Первую неделю вы пользуетесь всеми возможностями без ограничений и без привязки карты. По окончании теста бот продолжит принимать заявки бесплатно — или вы перейдёте на Pro от 299 ₽ в месяц.
+                    Запустите бота на компактном Go-ядре в облаке — без аренды VPS, Docker и настройки SSL. Первая неделя полностью бесплатна, а после теста бот продолжает работать 24/7 и не теряет ни одной заявки.
                   </p>
                 </div>
 
-                {/* Interactive Comparison Box */}
+                {/* Clear Speed & Latency Proof Box */}
                 <div className="aw-card-dark" style={{ padding: 24 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-                    <div style={{ fontWeight: 600, fontSize: 15, color: '#f5f2ef' }}>
-                      {activeUpgrader.gain}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
+                    <div style={{ fontWeight: 700, fontSize: 16, color: '#f5f2ef' }}>
+                      Мгновенный отклик ботов и Mini Apps
                     </div>
-                    <select
-                      aria-label="Сравнить Drendor с альтернативой"
-                      value={upgraderBase}
-                      onChange={(e) => setUpgraderBase(e.target.value as UpgraderId)}
-                      className="soar-select"
-                      style={{ width: 'auto', minHeight: 38, padding: '6px 14px', borderRadius: 980, fontSize: 13 }}
-                    >
-                      {(Object.keys(UPGRADER_MAP) as UpgraderId[]).map((k) => (
-                        <option key={k} value={k}>
-                          {UPGRADER_MAP[k].label}
-                        </option>
-                      ))}
-                    </select>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    {activeUpgrader.rows.map((r) => (
-                      <div key={r.title}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
-                          <span style={{ color: '#e6e0e3' }}>{r.title}</span>
-                          <span className="tabular-nums" style={{ color: '#ff4769', fontWeight: 600 }}>
-                            {r.drVal} <span style={{ color: '#7c7579', fontWeight: 400 }}>/ {r.baseVal}</span>
-                          </span>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14 }}>
+                    {[
+                      { val: '12 мс', label: 'Ответ бота на кнопку', sub: 'Без задержек и холодного старта' },
+                      { val: '99.9%', label: 'Аптайм 24/7', sub: 'Работает в изолированном контейнере' },
+                      { val: '0 сек', label: 'Применение правок', sub: 'Сценарий обновляется на лету' },
+                    ].map((s) => (
+                      <div
+                        key={s.label}
+                        style={{
+                          padding: '16px 14px',
+                          borderRadius: 14,
+                          background: 'rgba(255, 255, 255, 0.03)',
+                          border: '1px solid rgba(255, 255, 255, 0.08)',
+                        }}
+                      >
+                        <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 700, color: '#ff385c', marginBottom: 6 }}>
+                          {s.val}
                         </div>
-                        <div style={{ height: 7, borderRadius: 999, background: '#242024', overflow: 'hidden' }}>
-                          <div style={{ width: `${r.drPct}%`, height: '100%', background: 'linear-gradient(90deg, #c80e32, #ff385c)', borderRadius: 999, transition: 'width 500ms ease' }} />
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f5f2ef', marginBottom: 3 }}>
+                          {s.label}
                         </div>
-                        <div style={{ height: 4, borderRadius: 999, background: '#1c181c', overflow: 'hidden', marginTop: 4 }}>
-                          <div style={{ width: `${r.basePct}%`, height: '100%', background: '#5b5559', borderRadius: 999, transition: 'width 500ms ease' }} />
+                        <div style={{ fontSize: 12, color: '#8f888c', lineHeight: 1.4 }}>
+                          {s.sub}
                         </div>
                       </div>
                     ))}
@@ -939,16 +853,13 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SCREEN 6 — READY TEMPLATES EDITORIAL INDEX ON WARM PAPER (#presets)
+            SCREEN 6 — READY TEMPLATES EDITORIAL INDEX (DARK OBSIDIAN, #presets)
            ===================================================================== */}
-        <section id="presets" className="aw-paper-band theme-light">
+        <section id="presets" className="aw-obsidian-band">
           <div className="aw-wrap">
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 34 }}>
               <div>
-                <div className="aw-mono-tag aw-crimson" style={{ marginBottom: 10 }}>
-                  04 · ГОТОВЫЕ РЕШЕНИЯ
-                </div>
-                <h2 className="aw-h2" style={{ color: '#141213' }}>
+                <h2 className="aw-h2" style={{ color: '#f5f2ef' }}>
                   18 шаблонов для старта.
                 </h2>
               </div>
@@ -980,50 +891,75 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="apple-grid-3">
+            <div className="apple-grid-3" style={{ gap: 20 }}>
               {visiblePresets.map((preset) => {
                 const iconName = PRESET_ICON_MAP[preset.id] || 'ui-modules';
                 const cleanName = stripPresetSlop(preset.name);
                 const cleanDesc = stripPresetSlop(preset.description);
-                const modCount = preset.default_flow?.nodes?.length || 6;
                 return (
                   <article
                     key={preset.id}
-                    className="aw-card-paper"
-                    style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}
+                    className="aw-card-dark"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: 22,
+                      padding: 26,
+                      borderRadius: 22,
+                    }}
                   >
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                        <span style={{ width: 40, height: 40, borderRadius: 11, background: 'rgba(225,29,72,0.10)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <KubaiIcon name={iconName} size={20} color="#be123c" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+                        <span
+                          style={{
+                            width: 42,
+                            height: 42,
+                            borderRadius: 12,
+                            background: 'rgba(225, 29, 72, 0.16)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <KubaiIcon name={iconName} size={20} color="#ff4769" />
                         </span>
-                        <span className="aw-mono-tag" style={{ color: '#7d767a' }}>
-                          {modCount} БЛОКОВ
-                        </span>
+                        <h3 style={{ fontFamily: 'var(--font)', fontSize: 17, fontWeight: 700, margin: 0, lineHeight: 1.25, letterSpacing: '-0.015em', color: '#f5f2ef' }}>
+                          {cleanName}
+                        </h3>
                       </div>
-                      <h3 style={{ fontFamily: 'var(--font)', fontSize: 17, fontWeight: 700, color: '#141213', margin: '0 0 7px' }}>
-                        {cleanName}
-                      </h3>
-                      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.48, color: '#5d575a' }}>
+
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: 14,
+                          lineHeight: 1.52,
+                          color: '#a39ba0',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
                         {cleanDesc}
                       </p>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid rgba(20,18,19,0.09)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 14, borderTop: '1px solid rgba(255, 255, 255, 0.09)' }}>
                       <Link
                         to={`/studio/demo?preset=${encodeURIComponent(preset.id)}`}
-                        style={{ fontSize: 14, fontWeight: 600, color: '#be123c', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        style={{ fontSize: 14, fontWeight: 600, color: '#ff4769', display: 'inline-flex', alignItems: 'center', gap: 5 }}
                       >
-                        <span>Открыть в редакторе</span>
+                        <span>Открыть шаблон</span>
                         <ArrowUpRight size={15} />
                       </Link>
-
                       <button
                         type="button"
                         aria-label={`Подробнее о шаблоне ${cleanName}`}
                         onClick={() =>
                           setRicModal({
-                            eyebrow: `Шаблон · ${modCount} блоков`,
+                            eyebrow: 'Шаблон',
                             title: cleanName,
                             lead: cleanDesc,
                             body: preset.monetize_hint || 'Готовый сценарий с продуманными шагами, приёмом оплат и круглосуточным облачным хостингом.',
@@ -1039,19 +975,19 @@ export const HomePage: React.FC = () => {
                           })
                         }
                         style={{
-                          width: 44,
-                          height: 44,
-                          border: 0,
+                          width: 34,
+                          height: 34,
+                          borderRadius: '50%',
+                          border: '1px solid rgba(255, 255, 255, 0.16)',
                           background: 'transparent',
+                          color: '#f5f2ef',
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           cursor: 'pointer',
                         }}
                       >
-                        <span style={{ width: 34, height: 34, borderRadius: '50%', background: '#141213', color: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Plus size={16} />
-                        </span>
+                        <Plus size={15} />
                       </button>
                     </div>
                   </article>
@@ -1078,26 +1014,23 @@ export const HomePage: React.FC = () => {
            ===================================================================== */}
         <section id="pricing" className="aw-obsidian-band">
           <div className="aw-wrap">
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 36 }}>
-              <div>
-                <div className="aw-mono-tag aw-crimson" style={{ marginBottom: 10 }}>
-                  05 · ТАРИФЫ
-                </div>
-                <h2 className="aw-h2">Понятные условия без комиссий.</h2>
-              </div>
+            <div style={{ textAlign: 'center', marginBottom: 42 }}>
+              <h2 className="aw-h2" style={{ marginBottom: 22 }}>Понятные условия без комиссий.</h2>
 
-              <div className="aw-pill-group">
-                {([1, 3, 6, 12] as MonthsOption[]).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className="aw-pill-btn"
-                    aria-pressed={months === m}
-                    onClick={() => setMonths(m)}
-                  >
-                    {m === 1 ? '1 мес' : m === 3 ? '3 мес −10%' : m === 6 ? '6 мес −18%' : '12 мес −30%'}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <div className="aw-pill-group">
+                  {([1, 3, 6, 12] as MonthsOption[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className="aw-pill-btn"
+                      aria-pressed={months === m}
+                      onClick={() => setMonths(m)}
+                    >
+                      {m === 1 ? '1 мес' : m === 3 ? '3 мес −10%' : m === 6 ? '6 мес −18%' : '12 мес −30%'}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -1113,16 +1046,33 @@ export const HomePage: React.FC = () => {
                       flexDirection: 'column',
                       justifyContent: 'space-between',
                       gap: 20,
-                      borderTop: plan.highlight ? '2px solid #e11d48' : undefined,
+                      border: plan.highlight ? '1.5px solid #ff385c' : '1px solid rgba(255, 255, 255, 0.10)',
+                      boxShadow: plan.highlight
+                        ? '0 24px 60px rgba(225, 29, 72, 0.34), 0 0 0 1px rgba(255, 56, 92, 0.35)'
+                        : undefined,
+                      transform: plan.highlight ? 'translateY(-6px)' : undefined,
                       background: plan.highlight
-                        ? 'linear-gradient(180deg, rgba(225, 29, 72, 0.14) 0%, #131113 42%)'
+                        ? 'linear-gradient(180deg, rgba(225, 29, 72, 0.28) 0%, #190c11 52%, #110e10 100%)'
                         : '#131113',
                     }}
                   >
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                        <span className="aw-mono-tag" style={{ color: plan.highlight ? '#ff4769' : '#7c7579' }}>
-                          {plan.code} · {plan.badge}
+                        <span
+                          style={
+                            plan.highlight
+                              ? {
+                                  fontSize: 11.5,
+                                  fontWeight: 700,
+                                  color: '#ffffff',
+                                  background: '#e11d48',
+                                  padding: '4px 11px',
+                                  borderRadius: 980,
+                                }
+                              : { fontSize: 12.5, fontWeight: 600, color: '#8f888c' }
+                          }
+                        >
+                          {plan.badge}
                         </span>
                       </div>
                       <h3 className="aw-h3" style={{ color: '#f5f2ef', marginBottom: 10 }}>

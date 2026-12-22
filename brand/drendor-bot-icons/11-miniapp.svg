@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="11-miniapp-ruby" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#ff859d"/>
+      <stop offset="28%" stop-color="#ff385c"/>
+      <stop offset="68%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="11-miniapp-ruby-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="11-miniapp-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="11-miniapp-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9f1239" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="12" width="44" height="40" rx="10" fill="url(#11-miniapp-ruby-soft)" stroke="#ff385c" stroke-width="2.5"/>
+      <path d="M10 23 H54" stroke="#ff385c" stroke-width="2"/>
+      <circle cx="17" cy="17.5" r="1.8" fill="#f5f2ef"/>
+      <circle cx="23" cy="17.5" r="1.8" fill="#ff6b86"/>
+      <path d="M27 42 L39 30 M39 30 H30 M39 30 V39" fill="none" stroke="#f5f2ef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -664,18 +664,14 @@ export const QrCodeSvg: React.FC<{
             rx={logoModules * 0.25}
             fill="#0d0b0d"
           />
-          <svg
-            x={logoModules * 0.17}
-            y={logoModules * 0.17}
-            width={logoModules * 0.66}
-            height={logoModules * 0.66}
-            viewBox="0 0 28 28"
-          >
-            <path
-              d="M14 1.5C14.85 9.8 18.2 13.15 26.5 14C18.2 14.85 14.85 18.2 14 26.5C13.15 18.2 9.8 14.85 1.5 14C9.8 13.15 13.15 9.8 14 1.5Z"
-              fill="#e11d48"
-            />
-          </svg>
+          <image
+            href="/brand/d-vector-color.svg"
+            x={logoModules * 0.14}
+            y={logoModules * 0.14}
+            width={logoModules * 0.72}
+            height={logoModules * 0.72}
+            preserveAspectRatio="xMidYMid meet"
+          />
         </g>
       )}
     </svg>

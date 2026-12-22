@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="12-lock-ruby" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#ff859d"/>
+      <stop offset="28%" stop-color="#ff385c"/>
+      <stop offset="68%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="12-lock-ruby-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="12-lock-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="12-lock-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9f1239" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <path d="M21 26 V20 C21 13.9 25.9 9 32 9 C38.1 9 43 13.9 43 20 V26" fill="none" stroke="#ff6b86" stroke-width="3.8" stroke-linecap="round"/>
+      <rect x="14" y="25" width="36" height="28" rx="8" fill="url(#12-lock-ruby)" stroke="url(#12-lock-rim)" stroke-width="1.5"/>
+      <path d="M19 29 H45" stroke="url(#12-lock-spec)" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="32" cy="37" r="3.5" fill="#f5f2ef"/>
+      <path d="M32 40 V46" stroke="#f5f2ef" stroke-width="3" stroke-linecap="round"/>
+</svg>

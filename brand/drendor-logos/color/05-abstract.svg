@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+      <linearGradient id="ab-g1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff6b86"/>
+        <stop offset="28%" stop-color="#e11d48"/>
+        <stop offset="56%" stop-color="#881337"/>
+        <stop offset="82%" stop-color="#ff385c"/>
+        <stop offset="100%" stop-color="#fda4af"/>
+      </linearGradient>
+      <linearGradient id="ab-g2" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ff859d"/>
+        <stop offset="30%" stop-color="#ff385c"/>
+        <stop offset="62%" stop-color="#9f1239"/>
+        <stop offset="88%" stop-color="#e11d48"/>
+        <stop offset="100%" stop-color="#ff6b86"/>
+      </linearGradient>
+      <linearGradient id="ab-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+        <stop offset="50%" stop-color="#ffe4e6" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.65"/>
+      </linearGradient>
+      <clipPath id="ab-clip-tb">
+        <polygon points="180,0 844,0 512,512"/>
+        <polygon points="512,512 844,1024 180,1024"/>
+      </clipPath>
+      <filter id="ab-sh" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#24020c" flood-opacity="0.72"/>
+      </filter>
+  </defs>
+  <g>
+        
+      <g transform="rotate(36 512 512)" >
+        <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="url(#ab-g1)" stroke-width="86"/>
+        <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="#4c0519" stroke-opacity="0.38" stroke-width="32"/>
+        <rect x="150" y="306" width="724" height="412" rx="214" ry="214" fill="none" stroke="url(#ab-spec)" stroke-width="9"/>
+        <rect x="194" y="350" width="636" height="324" rx="170" ry="170" fill="none" stroke="#ffe4e6" stroke-opacity="0.4" stroke-width="6"/>
+      </g>
+        
+      <g transform="rotate(-36 512 512)" filter="url(#ab-sh)">
+        <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="url(#ab-g2)" stroke-width="86"/>
+        <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="#4c0519" stroke-opacity="0.34" stroke-width="30"/>
+        <rect x="150" y="306" width="724" height="412" rx="214" ry="214" fill="none" stroke="url(#ab-spec)" stroke-width="9"/>
+        <rect x="194" y="350" width="636" height="324" rx="170" ry="170" fill="none" stroke="#ffe4e6" stroke-opacity="0.4" stroke-width="6"/>
+      </g>
+        <g clip-path="url(#ab-clip-tb)">
+          
+      <g transform="rotate(36 512 512)" filter="url(#ab-sh)">
+        <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="url(#ab-g1)" stroke-width="86"/>
+        <rect x="172" y="328" width="680" height="368" rx="192" ry="192" fill="none" stroke="#4c0519" stroke-opacity="0.38" stroke-width="32"/>
+        <rect x="150" y="306" width="724" height="412" rx="214" ry="214" fill="none" stroke="url(#ab-spec)" stroke-width="9"/>
+        <rect x="194" y="350" width="636" height="324" rx="170" ry="170" fill="none" stroke="#ffe4e6" stroke-opacity="0.4" stroke-width="6"/>
+      </g>
+        </g>
+      </g>
+</svg>

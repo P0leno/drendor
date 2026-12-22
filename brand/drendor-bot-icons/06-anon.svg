@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="06-anon-ruby" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#ff859d"/>
+      <stop offset="28%" stop-color="#ff385c"/>
+      <stop offset="68%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="06-anon-ruby-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="06-anon-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="06-anon-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9f1239" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <path d="M10 18 C10 13.6 13.6 10 18 10 H46 C50.4 10 54 13.6 54 18 V38 C54 42.4 50.4 46 46 46 H26 L15 54 V46 H18 C13.6 46 10 42.4 10 38 Z" fill="url(#06-anon-ruby)" stroke="url(#06-anon-rim)" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M15 14 H49" stroke="url(#06-anon-spec)" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M27.5 23 C27.5 20.5 29.5 18.8 32 18.8 C34.5 18.8 36.5 20.4 36.5 22.8 C36.5 24.8 35 25.8 33.4 26.8 C32.2 27.6 32 28.4 32 30" fill="none" stroke="#f5f2ef" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="32" cy="35.5" r="2" fill="#f5f2ef"/>
+</svg>

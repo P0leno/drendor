@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="07-support-ruby" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#ff859d"/>
+      <stop offset="28%" stop-color="#ff385c"/>
+      <stop offset="68%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="07-support-ruby-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="07-support-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="07-support-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9f1239" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <path d="M14 33 V30 C14 20 22 12 32 12 C42 12 50 20 50 30 V33" fill="none" stroke="#ff6b86" stroke-width="3.8" stroke-linecap="round"/>
+      <rect x="10" y="30" width="10" height="17" rx="5" fill="url(#07-support-ruby)" stroke="url(#07-support-rim)" stroke-width="1.5"/>
+      <rect x="44" y="30" width="10" height="17" rx="5" fill="url(#07-support-ruby)" stroke="url(#07-support-rim)" stroke-width="1.5"/>
+      <path d="M49 47 C49 51.5 44 54 37 54 H32" fill="none" stroke="#ff6b86" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="31" cy="54" r="3" fill="#f5f2ef"/>
+</svg>

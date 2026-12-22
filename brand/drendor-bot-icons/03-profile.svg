@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="03-profile-ruby" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#ff859d"/>
+      <stop offset="28%" stop-color="#ff385c"/>
+      <stop offset="68%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="03-profile-ruby-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="03-profile-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="03-profile-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9f1239" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="21" r="10.5" fill="url(#03-profile-ruby)" stroke="url(#03-profile-rim)" stroke-width="1.5"/>
+      <path d="M13 52 C13 40.5 21.5 34 32 34 C42.5 34 51 40.5 51 52 C51 54.2 49.2 56 47 56 H17 C14.8 56 13 54.2 13 52 Z" fill="url(#03-profile-ruby)" stroke="url(#03-profile-rim)" stroke-width="1.5"/>
+      <path d="M25 16 C28 13 33 13 37 16" fill="none" stroke="url(#03-profile-spec)" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M19 44 C22 39 27 37 32 37 C37 37 42 39 45 44" fill="none" stroke="url(#03-profile-spec)" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

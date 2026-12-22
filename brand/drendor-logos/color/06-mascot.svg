@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+      <linearGradient id="ms-halo" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff6b86"/>
+        <stop offset="50%" stop-color="#ff385c"/>
+        <stop offset="100%" stop-color="#e11d48"/>
+      </linearGradient>
+      <linearGradient id="ms-shell" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#3a3538"/>
+        <stop offset="38%" stop-color="#1d1a1d"/>
+        <stop offset="100%" stop-color="#0b090b"/>
+      </linearGradient>
+      <linearGradient id="ms-visor" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#1c191c"/>
+        <stop offset="45%" stop-color="#090809"/>
+        <stop offset="100%" stop-color="#171417"/>
+      </linearGradient>
+      <linearGradient id="ms-ear" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff5c7c"/>
+        <stop offset="100%" stop-color="#c80e32"/>
+      </linearGradient>
+      <filter id="ms-glow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="0" stdDeviation="16" flood-color="#ff385c" flood-opacity="0.52"/>
+      </filter>
+      <filter id="ms-eyeglow" x="-40%" y="-40%" width="180%" height="180%">
+        <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ffffff" flood-opacity="0.55"/>
+      </filter>
+  </defs>
+  <g>
+        <circle cx="512" cy="512" r="392" fill="none" stroke="url(#ms-halo)" stroke-width="18" filter="url(#ms-glow)"/>
+        <g transform="translate(512 512) scale(0.9) translate(-512 -512)">
+          <path d="M 258 494 C 234 504 230 578 258 606 Z" fill="#e11d48"/>
+          <path d="M 766 494 C 790 504 794 578 766 606 Z" fill="#e11d48"/>
+          <path d="M 284 446 C 266 364 246 276 260 250 C 276 220 338 258 408 334 Z" fill="url(#ms-shell)" stroke="#4c464a" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M 740 446 C 758 364 778 276 764 250 C 748 220 686 258 616 334 Z" fill="url(#ms-shell)" stroke="#4c464a" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M 298 410 C 286 356 276 300 284 286 C 292 272 332 298 378 346 Z" fill="none" stroke="url(#ms-ear)" stroke-width="14" stroke-linejoin="round"/>
+          <path d="M 726 410 C 738 356 748 300 740 286 C 732 272 692 298 646 346 Z" fill="none" stroke="url(#ms-ear)" stroke-width="14" stroke-linejoin="round"/>
+          <path d="M 512 316 C 674 316 766 404 766 544 C 766 672 674 748 512 748 C 350 748 258 672 258 544 C 258 404 350 316 512 316 Z" fill="url(#ms-shell)" stroke="#4c464a" stroke-width="5"/>
+          <path d="M 418 424 L 606 424 C 676 424 710 472 710 544 C 710 632 646 690 512 690 C 378 690 314 632 314 544 C 314 472 348 424 418 424 Z" fill="url(#ms-visor)" stroke="#3c373a" stroke-width="6"/>
+          <path d="M 346 462 C 382 432 440 426 512 426 C 584 426 642 434 678 462 C 638 446 582 440 512 440 C 442 440 386 446 346 462 Z" fill="#ffffff" fill-opacity="0.22"/>
+          <path d="M 366 564 C 376 508 446 504 468 556 C 472 566 462 574 452 568 C 430 554 398 554 382 570 C 374 578 364 572 366 564 Z" fill="#f5f2ef" filter="url(#ms-eyeglow)"/>
+          <path d="M 564 562 C 584 526 638 522 664 548 C 670 554 664 566 654 562 C 630 552 598 556 576 570 C 566 576 558 570 564 562 Z" fill="#f5f2ef" filter="url(#ms-eyeglow)"/>
+        </g>
+      </g>
+</svg>

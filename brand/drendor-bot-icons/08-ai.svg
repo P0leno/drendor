@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="08-ai-ruby" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#ff859d"/>
+      <stop offset="28%" stop-color="#ff385c"/>
+      <stop offset="68%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="08-ai-ruby-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="08-ai-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="08-ai-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9f1239" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <path d="M30 8 C32.5 22.5 37.5 27.5 52 30 C37.5 32.5 32.5 37.5 30 52 C27.5 37.5 22.5 32.5 8 30 C22.5 27.5 27.5 22.5 30 8 Z" fill="url(#08-ai-ruby)" stroke="url(#08-ai-rim)" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M30 13 C31.5 21 34 24 41 26 C34 25 31 22 30 13 Z" fill="url(#08-ai-spec)"/>
+      <path d="M50 10 C51 14 52 15 56 16 C52 17 51 18 50 22 C49 18 48 17 44 16 C48 15 49 14 50 10 Z" fill="#f5f2ef"/>
+</svg>

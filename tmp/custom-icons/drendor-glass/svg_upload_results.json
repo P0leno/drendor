@@ -1,0 +1,170 @@
+{
+  "v_08_combo_dark": {
+    "success": true,
+    "imageHash": "7a8bf9d1c5b0ff186431caea4d11cea423ec5c61",
+    "sizeBytes": 8895,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:226"
+  },
+  "v_08_combo_light": {
+    "success": true,
+    "imageHash": "c400a9cb32cf33d21f9e6c3d13b458cba652fc54",
+    "sizeBytes": 8913,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:74"
+  },
+  "v_08_combo_mw": {
+    "success": true,
+    "imageHash": "963c2e164cb1baed539be4c8689301bf94cf6c80",
+    "sizeBytes": 6017,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:138"
+  },
+  "v_08_combo_mb": {
+    "success": true,
+    "imageHash": "c74470d202e5288cbaae99b5081f9c4317d85f89",
+    "sizeBytes": 6017,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:100"
+  },
+  "v_02_wm_dark": {
+    "success": true,
+    "imageHash": "4d581fb5eadb41c6ebb3f6fbaea00fb6df9518e4",
+    "sizeBytes": 5273,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:161"
+  },
+  "v_02_wm_light": {
+    "success": true,
+    "imageHash": "fdf998c08dc4ab73d573857d2e49ded72341dc43",
+    "sizeBytes": 5277,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:123"
+  },
+  "v_02_wm_mw": {
+    "success": true,
+    "imageHash": "541a7e707b241c35f064ecd04eb4c5313aa478ae",
+    "sizeBytes": 5013,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:176"
+  },
+  "v_02_wm_mb": {
+    "success": true,
+    "imageHash": "67193bdef1fd6717a713fec2d0f431a6caf563e0",
+    "sizeBytes": 5013,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:191"
+  },
+  "v_03_d_col": {
+    "success": true,
+    "imageHash": "3293c7f6071b738fdcda9e527059f4e6dcd34222",
+    "sizeBytes": 4006,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:206"
+  },
+  "v_03_dr_col": {
+    "success": true,
+    "imageHash": "6de892b626b929a7eb8c89107155e17551981f5c",
+    "sizeBytes": 2801,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:217"
+  },
+  "v_04_pic_col": {
+    "success": true,
+    "imageHash": "8ceb8195dca16a1d22020a228f0af62727a9d0d5",
+    "sizeBytes": 1905,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:252"
+  },
+  "v_05_abs_col": {
+    "success": true,
+    "imageHash": "ece6ff38b408685d3bb6a544d2d01945dc4f7c02",
+    "sizeBytes": 3368,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:258"
+  },
+  "v_06_mas_col": {
+    "success": true,
+    "imageHash": "1c8206cdc91d5ebdabe03999af468c3c95e5da10",
+    "sizeBytes": 3391,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:280"
+  },
+  "v_07_emb_col": {
+    "success": true,
+    "imageHash": "006b34376ac9004dc5854b5bde1b126d259a3c5f",
+    "sizeBytes": 23595,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:295"
+  },
+  "v_08_stk_dark": {
+    "success": true,
+    "imageHash": "208a04b8b8d0ab5cd1e46e1b18724813255edab0",
+    "sizeBytes": 8799,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:426"
+  },
+  "v_08_stk_light": {
+    "success": true,
+    "imageHash": "91ac3cc74e0866dc07861b2586b853db32027033",
+    "sizeBytes": 8817,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:452"
+  },
+  "v_01_d_mw": {
+    "success": true,
+    "imageHash": "83feec98de93398b5c3119e519598d7fd54e2752",
+    "sizeBytes": 1282,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:478"
+  },
+  "v_03_dr_mw": {
+    "success": true,
+    "imageHash": "82b153469de8225d45e39a24bb60c82f21d03fbd",
+    "sizeBytes": 2272,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:486"
+  },
+  "v_04_pic_mw": {
+    "success": true,
+    "imageHash": "734fe65f265ea7777f431656a2601e7de31f5c46",
+    "sizeBytes": 605,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:500"
+  },
+  "v_05_abs_mw": {
+    "success": true,
+    "imageHash": "b0e57d3dedcea52fbc62319502493c490d6c096a",
+    "sizeBytes": 1714,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:504"
+  },
+  "v_01_d_mb": {
+    "success": true,
+    "imageHash": "ea184ca44c11583ba700323b224f0a2110678e0c",
+    "sizeBytes": 1282,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:532"
+  },
+  "v_03_dr_mb": {
+    "success": true,
+    "imageHash": "1cce54efb42c622f8b5cd1052e820172c134ccf6",
+    "sizeBytes": 2272,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:540"
+  },
+  "v_06_mas_mb": {
+    "success": true,
+    "imageHash": "69f73680fbf1b2d3dcdedd7fc32bff08c7df634f",
+    "sizeBytes": 1614,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:554"
+  },
+  "v_07_emb_mb": {
+    "success": true,
+    "imageHash": "44fcf6e51610d03a01f79caaabaa7844a136accd",
+    "sizeBytes": 20667,
+    "contentType": "image/svg+xml",
+    "placedOnNodeId": "1512:572"
+  }
+}

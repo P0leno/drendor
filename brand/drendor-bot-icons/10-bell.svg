@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="10-bell-ruby" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#ff859d"/>
+      <stop offset="28%" stop-color="#ff385c"/>
+      <stop offset="68%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="10-bell-ruby-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="10-bell-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#ffe4e6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="10-bell-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9f1239" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 10 C22.6 10 16 17.2 16 26.5 V37 L11 44 H53 L48 37 V26.5 C48 17.2 41.4 10 32 10 Z" fill="url(#10-bell-ruby)" stroke="url(#10-bell-rim)" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M26 48 C27 51.5 29.3 53.5 32 53.5 C34.7 53.5 37 51.5 38 48" fill="none" stroke="#ff6b86" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M22 22 C24 16.5 28 14 32 14" fill="none" stroke="url(#10-bell-spec)" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="46" cy="15" r="5" fill="#f5f2ef"/>
+</svg>

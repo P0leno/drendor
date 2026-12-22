@@ -4,7 +4,7 @@ import { ArrowUpRight, LogOut, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { lockAppleScroll } from '../lib/appleMotion';
-import { DrendorStarIcon, QrCodeSvg } from './SoarArtwork';
+import { QrCodeSvg } from './SoarArtwork';
 
 interface TopBarProps {
   variant?: 'hero' | 'solid';
@@ -55,24 +55,42 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
 
       <header className={`aw-topbar ${isDarkSurface ? 'is-dark' : 'is-light'}`}>
         <div className="aw-wrap aw-topbar-inner">
-          {/* Pure Editorial Brand Mark (Zero Pill/Circle Clutter) */}
+          {/* Official Drendor Brand Combo: 3D Ruby Glass D + Custom Wordmark */}
           <Link to="/" className="aw-brand" aria-label="Drendor — на главную">
-            <DrendorStarIcon size={18} color="#e11d48" />
-            <span className="aw-brand-word">Drendor</span>
+            <img
+              src="/brand/d-glass-ruby.png"
+              alt=""
+              aria-hidden="true"
+              style={{
+                width: 34,
+                height: 34,
+                objectFit: 'contain',
+                display: 'block',
+                flexShrink: 0,
+              }}
+            />
+            <img
+              src={isDarkSurface ? '/brand/drendor-wordmark-dark.svg' : '/brand/drendor-wordmark-light.svg'}
+              alt="Drendor"
+              style={{
+                height: 36,
+                width: 'auto',
+                display: 'block',
+                objectFit: 'contain',
+                marginLeft: -8,
+              }}
+            />
           </Link>
 
           {/* True Awwwards Open Editorial Navigation with Kinetic Roll-Up Hover */}
           <nav className="aw-nav-editorial" aria-label="Основная навигация">
-            {navItems.map((item, idx) => (
+            {navItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 className="aw-nav-kinetic"
                 aria-current={item.active ? 'page' : undefined}
               >
-                <span className="aw-nav-idx" aria-hidden="true">
-                  0{idx + 1}
-                </span>
                 <span className="aw-nav-roll">
                   <span className="aw-nav-roll-a">{item.label}</span>
                   <span className="aw-nav-roll-b" aria-hidden="true">
@@ -241,9 +259,6 @@ export const SoarFooter: React.FC = () => {
           }}
         >
           <div style={{ maxWidth: 680 }}>
-            <div className="aw-mono-tag aw-crimson" style={{ marginBottom: 14 }}>
-              7 ДНЕЙ PRO БЕСПЛАТНО · СТАРТ БЕЗ ПРИВЯЗКИ КАРТЫ
-            </div>
             <h2 className="aw-h2" style={{ color: '#f5f2ef', marginBottom: 26 }}>
               Запустите бота и Mini App для вашего проекта уже сегодня.
             </h2>
@@ -265,30 +280,49 @@ export const SoarFooter: React.FC = () => {
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 16,
-              padding: 14,
-              borderRadius: 20,
-              background: '#131113',
-              border: '1px solid rgba(255,255,255,0.12)',
+              gap: 24,
+              padding: '6px 0',
+              background: 'transparent',
+              border: 'none',
             }}
           >
-            <div style={{ background: '#ffffff', padding: 8, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <QrCodeSvg value="https://t.me/maintestksdcjsdbjbot" size={96} showLogo />
-            </div>
-            <div style={{ maxWidth: 165 }}>
-              <div className="aw-mono-tag" style={{ color: '#ff385c', marginBottom: 4 }}>TELEGRAM</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#f5f2ef', marginBottom: 3 }}>
+            <div style={{ maxWidth: 190, textAlign: 'right' }}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: '#f5f2ef', marginBottom: 8, letterSpacing: '-0.02em' }}>
                 Быстрый вход
               </div>
-              <div style={{ fontSize: 12.5, color: '#9b9498', lineHeight: 1.4 }}>
-                Наведите камеру, чтобы открыть кабинет
+              <div style={{ fontSize: 14.5, color: '#a39ba0', lineHeight: 1.48 }}>
+                Наведите камеру телефона, чтобы открыть кабинет в Telegram
               </div>
+            </div>
+            <div
+              style={{
+                background: '#ffffff',
+                padding: 12,
+                borderRadius: 22,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                boxShadow: '0 0 0 1px rgba(255,255,255,0.22), 0 18px 48px rgba(225, 29, 72, 0.24)',
+              }}
+            >
+              <QrCodeSvg value="https://t.me/maintestksdcjsdbjbot" size={188} showLogo />
             </div>
           </a>
         </div>
 
-        <div className="aw-giant-wordmark" aria-hidden="true">
-          DRENDOR<span style={{ color: '#e11d48' }}>.</span>
+        <div className="aw-giant-wordmark" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <img
+            src="/brand/drendor-wordmark-dark.svg"
+            alt="DRENDOR"
+            style={{
+              width: '100%',
+              height: 'auto',
+              display: 'block',
+              objectFit: 'contain',
+              userSelect: 'none',
+            }}
+          />
         </div>
 
         <div className="aw-footer-cols">
@@ -351,8 +385,8 @@ export const SoarFooter: React.FC = () => {
           }}
         >
           <span>© 2026 Drendor. Все права защищены.</span>
-          <span className="aw-mono-tag" style={{ fontSize: 11, color: '#7c7579' }}>
-            DRENDOR.COM · ОБЛАЧНАЯ ПЛАТФОРМА TELEGRAM-БОТОВ И MINI APPS
+          <span style={{ fontSize: 12.5, color: '#8f888c' }}>
+            Сделано для быстрых проектов в Telegram
           </span>
         </div>
       </div>

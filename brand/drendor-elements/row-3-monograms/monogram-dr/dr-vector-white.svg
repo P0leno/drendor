@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <mask id="drm-mono-white-rbowl-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect x="0" y="0" width="1024" height="1024" fill="#ffffff"/>
+      <path d="M 188 204 L 368 204 C 522 204 610 318 610 512 C 610 706 522 820 368 820 L 188 820 C 166 820 156 808 156 786 L 156 238 C 156 216 166 204 188 204 Z M 266 306 L 266 718 L 364 718 C 454 718 502 644 502 512 C 502 380 454 306 364 306 Z" fill-rule="evenodd" fill="#000000" stroke="#000000" stroke-width="32" stroke-linejoin="round"/>
+      <path d="M 452 404 C 454 468 508 504 606 534 C 706 564 772 648 844 792 C 854 812 844 824 820 824 L 742 824 C 722 824 710 814 698 792 C 638 686 584 634 494 608 C 404 582 364 510 366 410 C 368 366 450 364 452 404 Z" fill="#000000" stroke="#000000" stroke-width="30" stroke-linejoin="round"/>
+    </mask>
+    <mask id="drm-mono-white-d-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect x="0" y="0" width="1024" height="1024" fill="#ffffff"/>
+      <path d="M 452 404 C 454 468 508 504 606 534 C 706 564 772 648 844 792 C 854 812 844 824 820 824 L 742 824 C 722 824 710 814 698 792 C 638 686 584 634 494 608 C 404 582 364 510 366 410 C 368 366 450 364 452 404 Z" fill="#000000" stroke="#000000" stroke-width="32" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g fill="#f5f2ef">
+      <path d="M 564 204 C 734 204 832 288 832 418 C 832 528 758 604 636 620 L 584 526 C 674 520 724 480 724 418 C 724 344 666 304 568 304 C 492 304 452 344 452 406 C 452 462 496 504 584 526 L 606 618 C 460 604 366 520 366 406 C 366 280 442 204 564 204 Z" mask="url(#drm-mono-white-rbowl-gap)"/>
+      <path d="M 188 204 L 368 204 C 522 204 610 318 610 512 C 610 706 522 820 368 820 L 188 820 C 166 820 156 808 156 786 L 156 238 C 156 216 166 204 188 204 Z M 266 306 L 266 718 L 364 718 C 454 718 502 644 502 512 C 502 380 454 306 364 306 Z" fill-rule="evenodd" mask="url(#drm-mono-white-d-gap)"/>
+      <path d="M 452 404 C 454 468 508 504 606 534 C 706 564 772 648 844 792 C 854 812 844 824 820 824 L 742 824 C 722 824 710 814 698 792 C 638 686 584 634 494 608 C 404 582 364 510 366 410 C 368 366 450 364 452 404 Z"/>
+    </g>
+</svg>
