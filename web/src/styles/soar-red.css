@@ -331,11 +331,11 @@ button, input, textarea, select {
 }
 
 .aw-topbar.is-light {
-  background: rgba(244, 241, 236, 0.86);
-  color: #141213;
-  border-bottom: 1px solid rgba(20, 18, 19, 0.09);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
+  background: rgba(255, 255, 255, 0.88);
+  color: #0b0b0e;
+  border-bottom: 1px solid rgba(11, 11, 14, 0.08);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
 }
 
 .aw-topbar-inner {
@@ -2133,12 +2133,17 @@ html.no-touch .aw-card-paper:hover {
 }
 
 [data-theme='light'] .aw-pill-group {
-  background: #e6e0d8;
-  border-color: rgba(20, 18, 19, 0.10);
+  background: #f1f2f5;
+  border-color: rgba(11, 11, 14, 0.08);
 }
 
 [data-theme='light'] .aw-pill-btn {
-  color: #5d575a;
+  color: #52525b;
+}
+
+[data-theme='light'] .aw-pill-btn[aria-pressed='true'] {
+  background: #e11d48;
+  color: #ffffff;
 }
 
 /* Interactive Live Telegram Preview inside Hero */
@@ -2783,9 +2788,13 @@ html.no-touch .aw-card-paper:hover {
   justify-content: stretch;
 }
 
+.aw-shader-stage--flow::after {
+  display: none !important;
+}
+
 [data-theme='light'] .aw-shader-stage--flow {
-  background: #f7f8fa;
-  border: 1px solid rgba(11, 11, 14, 0.09);
+  background: #f6f7f9;
+  border: 1px solid rgba(11, 11, 14, 0.08);
   box-shadow: 0 24px 56px rgba(11, 11, 14, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
