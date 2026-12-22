@@ -3,23 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   Check,
-  CheckCircle2,
-  Cpu,
   CreditCard,
   Globe,
   Layers,
   Plus,
-  Server,
-  ShieldCheck,
   Sparkles,
   X,
-  XCircle,
-  Zap,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { FALLBACK_PRESETS } from '../api/presetsData';
-import { Preset, SubdomainCheckResponse } from '../api/types';
+import { Preset } from '../api/types';
 import { AIGeneratorModal } from '../components/AIGeneratorModal';
+import { CrimsonSilkShader } from '../components/CrimsonSilkShader';
 import { HeroDualPhones3D } from '../components/HeroDualPhones3D';
 import { KubaiIcon, KubaiIconName } from '../components/KubaiIcon';
 import { SoarFooter, TopBar } from '../components/Layout';
@@ -200,12 +195,6 @@ export const HomePage: React.FC = () => {
   const [showAllPresets, setShowAllPresets] = useState(false);
 
   const [wordProgress, setWordProgress] = useState(0.14);
-  const [payDemoRub, setPayDemoRub] = useState(490);
-
-  // Subdomain checker inside Bento
-  const [slugInput, setSlugInput] = useState('mybrand');
-  const [slugChecking, setSlugChecking] = useState(false);
-  const [slugResult, setSlugResult] = useState<SubdomainCheckResponse | null>(null);
 
   // Pricing + Modals
   const [months, setMonths] = useState<MonthsOption>(1);
@@ -260,27 +249,6 @@ export const HomePage: React.FC = () => {
       lockAppleScroll(false);
     };
   }, [ricModal]);
-
-  const handleCheckSubdomain = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = slugInput.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 28);
-    setSlugInput(clean);
-    if (!clean) return;
-    setSlugChecking(true);
-    try {
-      const res = await api.checkSubdomain(clean);
-      setSlugResult(res);
-    } catch {
-      setSlugResult({
-        available: clean.length >= 3,
-        is_custom: true,
-        full_domain: `${clean}.drendor.com`,
-        local_url: `https://${clean}.drendor.com`,
-      });
-    } finally {
-      setSlugChecking(false);
-    }
-  };
 
   const filteredPresets = useMemo(
     () => presets.filter((p) => matchesPresetCategory(p, presetFilter)),
@@ -381,11 +349,11 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SCREEN 3 — REDESIGNED CAPABILITIES BENTO (Replaces Old Pinned Chapters)
+            SCREEN 3 — CLEAN EDITORIAL CAPABILITIES (Zero Clutter)
            ===================================================================== */}
         <section className="aw-section-band aw-section-alt">
           <div className="aw-wrap">
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 38 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 42 }}>
               <h2 className="aw-h2" style={{ maxWidth: 680 }}>
                 Всё необходимое для работы в Telegram.
               </h2>
@@ -395,184 +363,101 @@ export const HomePage: React.FC = () => {
               </Link>
             </div>
 
-            <div className="aw-cap-bento">
-              {/* Card 1 (Wide): Visual Studio */}
-              <article className="aw-cap-card aw-cap-card--wide">
-                <div className="aw-cap-head">
-                  <span className="aw-cap-ico"><Layers size={20} /></span>
-                  <div>
-                    <h3 className="aw-h3">Визуальный редактор сценариев</h3>
-                    <p className="aw-cap-sub">
-                      14 модулей на одном холсте: меню, проверка подписки, таблицы БД, автовыдача и посты в канал. Правки применяются без перезапуска бота.
-                    </p>
-                  </div>
-                </div>
-                <div className="aw-cap-flow-strip">
-                  {['Команда /start', 'Проверка канала', 'Оплата 0%', 'Автовыдача и CRM'].map((step, i) => (
-                    <div key={step} className={`aw-cap-step ${i === 2 ? 'is-accent' : ''}`}>
-                      <span className="aw-cap-step-num">0{i + 1}</span>
-                      <span>{step}</span>
-                    </div>
-                  ))}
-                </div>
+            <div className="aw-cap-clean-grid">
+              <article className="aw-cap-clean-card">
+                <span className="aw-cap-ico"><Layers size={20} /></span>
+                <h3 className="aw-h3">Визуальный редактор</h3>
+                <p className="aw-cap-sub">
+                  Собирайте сценарии из готовых блоков: меню, проверка канала, таблицы клиентов и автовыдача. Правки применяются без перезапуска.
+                </p>
+                <Link to="/studio/demo" className="aw-cap-link">
+                  <span>Попробовать холст</span>
+                  <ArrowUpRight size={15} />
+                </Link>
               </article>
 
-              {/* Card 2: AI Builder */}
-              <article className="aw-cap-card">
-                <div className="aw-cap-head">
-                  <span className="aw-cap-ico"><Sparkles size={20} /></span>
-                  <div>
-                    <h3 className="aw-h3">Сборка бота через ИИ</h3>
-                    <p className="aw-cap-sub">
-                      Опишите задачу обычными словами — ИИ составит структуру, тексты, цветные кнопки и премиум-эмодзи.
-                    </p>
-                  </div>
-                </div>
-                <button type="button" onClick={() => setAiModalOpen(true)} className="aw-btn aw-btn-primary aw-btn-sm" style={{ alignSelf: 'flex-start', marginTop: 'auto' }}>
-                  <Sparkles size={14} />
+              <article className="aw-cap-clean-card">
+                <span className="aw-cap-ico"><Sparkles size={20} /></span>
+                <h3 className="aw-h3">Сборка через ИИ</h3>
+                <p className="aw-cap-sub">
+                  Опишите задачу обычными словами — ИИ соберёт структуру бота, тексты, цветные кнопки и премиум-эмодзи за минуту.
+                </p>
+                <button type="button" onClick={() => setAiModalOpen(true)} className="aw-cap-link aw-cap-link--btn">
                   <span>Собрать с ИИ</span>
+                  <ArrowUpRight size={15} />
                 </button>
               </article>
 
-              {/* Card 3: Mini Apps + Live Subdomain Checker */}
-              <article className="aw-cap-card">
-                <div className="aw-cap-head">
-                  <span className="aw-cap-ico"><Globe size={20} /></span>
-                  <div>
-                    <h3 className="aw-h3">Mini Apps на *.drendor.com</h3>
-                    <p className="aw-cap-sub">
-                      {MINIAPP_ARCHETYPES.length} форматов витрин, загрузка своего HTML и автоматический HTTPS.
-                    </p>
-                  </div>
-                </div>
-
-                <form onSubmit={handleCheckSubdomain} className="aw-domain-form">
-                  <div className="aw-domain-input-wrap">
-                    <input
-                      type="text"
-                      value={slugInput}
-                      onChange={(e) => {
-                        setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-                        setSlugResult(null);
-                      }}
-                      aria-label="Адрес вашего Mini App"
-                    />
-                    <span>.drendor.com</span>
-                  </div>
-                  <button type="submit" disabled={slugChecking} className="aw-btn aw-btn-primary aw-btn-sm">
-                    {slugChecking ? '...' : 'Проверить'}
-                  </button>
-                </form>
-
-                {slugResult && (
-                  <div style={{ fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, color: slugResult.available ? 'var(--green)' : 'var(--accent)' }}>
-                    {slugResult.available ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-                    {slugResult.full_domain} — {slugResult.available ? 'свободен' : 'занят'}
-                  </div>
-                )}
+              <article className="aw-cap-clean-card">
+                <span className="aw-cap-ico"><Globe size={20} /></span>
+                <h3 className="aw-h3">Mini Apps на *.drendor.com</h3>
+                <p className="aw-cap-sub">
+                  {MINIAPP_ARCHETYPES.length} готовых форматов витрин или загрузка собственного HTML на личном поддомене с автоматическим HTTPS.
+                </p>
+                <Link to="/miniapps" className="aw-cap-link">
+                  <span>Открыть Mini Apps</span>
+                  <ArrowUpRight size={15} />
+                </Link>
               </article>
 
-              {/* Card 4 (Wide): Direct Payments 0% Calculator */}
-              <article className="aw-cap-card aw-cap-card--wide">
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-                  <div className="aw-cap-head" style={{ flex: '1 1 280px' }}>
-                    <span className="aw-cap-ico"><CreditCard size={20} /></span>
-                    <div>
-                      <h3 className="aw-h3">Прямой приём платежей · 0% комиссии</h3>
-                      <p className="aw-cap-sub">
-                        Деньги поступают напрямую на ваши счета и кошельки — Drendor не берёт процент с оборота.
-                      </p>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    {[299, 490, 990].map((val) => (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => setPayDemoRub(val)}
-                        className={`aw-amt-chip tabular-nums ${payDemoRub === val ? 'is-active' : ''}`}
-                      >
-                        {val} ₽
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="aw-pay-strip">
-                  {[
-                    { name: 'Telegram Stars', val: `${Math.round(payDemoRub / 2)} ★` },
-                    { name: 'CryptoBot', val: `${(payDemoRub / 92).toFixed(2)} USDT` },
-                    { name: 'xRocket', val: `${(payDemoRub / 480).toFixed(2)} TON` },
-                    { name: 'СБП / карты РФ', val: `${payDemoRub} ₽` },
-                  ].map((g) => (
-                    <div key={g.name} className="aw-pay-mini">
-                      <span>{g.name}</span>
-                      <strong className="tabular-nums">{g.val}</strong>
-                    </div>
-                  ))}
-                </div>
+              <article className="aw-cap-clean-card">
+                <span className="aw-cap-ico"><CreditCard size={20} /></span>
+                <h3 className="aw-h3">Прямой приём оплат · 0%</h3>
+                <p className="aw-cap-sub">
+                  Telegram Stars, CryptoBot, xRocket и СБП напрямую на ваши реквизиты — Drendor не удерживает процент с продаж.
+                </p>
+                <a href="#pricing" className="aw-cap-link">
+                  <span>Смотреть тарифы</span>
+                  <ArrowUpRight size={15} />
+                </a>
               </article>
             </div>
           </div>
         </section>
 
         {/* =====================================================================
-            SCREEN 4 — CLOUD HOSTING 24/7 (Live Runtime Visual Instead of Crystal!)
+            SCREEN 4 — CLOUD HOSTING 24/7 (Sculptural Crimson Silk Showcase)
            ===================================================================== */}
         <section className="aw-section-band">
           <div className="aw-wrap">
             <div className="aw-pinned-grid" style={{ alignItems: 'center' }}>
-              {/* Left: Live Cloud Runtime Telemetry Card (Replaces Crystal!) */}
-              <div className="aw-runtime-panel">
-                <div className="aw-runtime-top">
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                    <span className="aw-runtime-badge-ico">
-                      <Server size={18} color="#ffffff" />
-                    </span>
-                    <div>
-                      <div style={{ fontSize: 15, fontWeight: 700 }}>Drendor Cloud Runtime</div>
-                      <div style={{ fontSize: 12.5, color: 'var(--label-2)' }}>Изолированный Go-кластер · HTTPS</div>
+              {/* Left: Sculptural Crimson Silk Editorial Card */}
+              <div className="aw-silk-showcase">
+                <CrimsonSilkShader />
+                <div className="aw-silk-showcase-tint" aria-hidden="true" />
+                <div className="aw-silk-showcase-inner">
+                  <div className="aw-silk-top-row">
+                    <span className="aw-silk-pill">Облачный хостинг 24/7</span>
+                    <svg width="20" height="20" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                      <path
+                        d="M14 1.5C14.85 9.8 18.2 13.15 26.5 14C18.2 14.85 14.85 18.2 14 26.5C13.15 18.2 9.8 14.85 1.5 14C9.8 13.15 13.15 9.8 14 1.5Z"
+                        fill="#ffffff"
+                        opacity="0.92"
+                      />
+                    </svg>
+                  </div>
+
+                  <div className="aw-silk-hero-num">
+                    <div className="aw-silk-big tabular-nums">7 дней</div>
+                    <div className="aw-silk-caption">
+                      Полный доступ ко всем функциям Pro без привязки карты и скрытых списаний.
                     </div>
                   </div>
-                  <span className="aw-runtime-live">
-                    <span className="aw-hero-demo-dot" />
-                    Онлайн
-                  </span>
-                </div>
 
-                <div className="aw-runtime-metrics">
-                  <div className="aw-runtime-stat">
-                    <Zap size={16} color="var(--accent)" />
-                    <div className="aw-runtime-num tabular-nums">12 мс</div>
-                    <div className="aw-runtime-lbl">Средний ответ бота</div>
-                  </div>
-                  <div className="aw-runtime-stat">
-                    <ShieldCheck size={16} color="var(--green)" />
-                    <div className="aw-runtime-num tabular-nums">99.9%</div>
-                    <div className="aw-runtime-lbl">Аптайм 24/7</div>
-                  </div>
-                  <div className="aw-runtime-stat">
-                    <Cpu size={16} color="var(--accent)" />
-                    <div className="aw-runtime-num tabular-nums">0 сек</div>
-                    <div className="aw-runtime-lbl">Простой при правках</div>
-                  </div>
-                </div>
-
-                {/* Live Activity Rows */}
-                <div className="aw-runtime-log">
-                  {[
-                    { bot: '@pulse_shop_bot', event: 'Выдан ключ после оплаты Stars', time: '11 мс' },
-                    { bot: 'pulse.drendor.com', event: 'Загрузка Mini App · Cloudflare Edge', time: '9 мс' },
-                    { bot: '@support_desk_bot', event: 'Новый тикет #418 сохранён в БД', time: '13 мс' },
-                  ].map((item) => (
-                    <div key={item.bot + item.time} className="aw-runtime-row">
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>{item.bot}</div>
-                        <div style={{ fontSize: 12, color: 'var(--label-2)' }}>{item.event}</div>
-                      </div>
-                      <span className="aw-runtime-ping tabular-nums">{item.time}</span>
+                  <div className="aw-silk-milestones">
+                    <div className="aw-silk-step">
+                      <span>День 1</span>
+                      <strong>Все функции Pro</strong>
                     </div>
-                  ))}
+                    <div className="aw-silk-step">
+                      <span>День 7</span>
+                      <strong>Бот остаётся онлайн</strong>
+                    </div>
+                    <div className="aw-silk-step">
+                      <span>Далее</span>
+                      <strong>от 299 ₽/мес</strong>
+                    </div>
+                  </div>
                 </div>
               </div>
 

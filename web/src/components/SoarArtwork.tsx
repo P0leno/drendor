@@ -665,11 +665,11 @@ export const QrCodeSvg: React.FC<{
             fill="#0d0b0d"
           />
           <image
-            href="/brand/dr-vector-color.svg"
-            x={logoModules * 0.14}
-            y={logoModules * 0.14}
-            width={logoModules * 0.72}
-            height={logoModules * 0.72}
+            href="/brand/d-letter-mark.svg"
+            x={logoModules * 0.08}
+            y={logoModules * 0.08}
+            width={logoModules * 0.84}
+            height={logoModules * 0.84}
             preserveAspectRatio="xMidYMid meet"
           />
         </g>
