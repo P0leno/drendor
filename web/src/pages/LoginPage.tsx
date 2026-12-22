@@ -7,13 +7,16 @@ import { CrimsonSilkShader } from '../components/CrimsonSilkShader';
 import { TopBar } from '../components/Layout';
 import { QrCodeSvg } from '../components/SoarArtwork';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, loginWithToken } = useAuth();
+  const { theme } = useTheme();
   const { pushToast } = useToast();
+  const isLight = theme === 'light';
 
   const [challenge, setChallenge] = useState<WebChallenge | null>(null);
   const [loadingChallenge, setLoadingChallenge] = useState<boolean>(true);
@@ -107,9 +110,9 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="aw-login-page">
-      {/* Live Animated Crimson Silk WebGL Backdrop */}
+      {/* Live Animated Crimson Silk WebGL Backdrop (Dark) / Soft Studio Aura (Light) */}
       <div className="aw-login-backdrop" aria-hidden="true">
-        <CrimsonSilkShader />
+        {!isLight && <CrimsonSilkShader />}
         <div className="aw-login-vignette" />
       </div>
 
@@ -182,8 +185,8 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 onClick={handleQuickAdminLogin}
                 disabled={quickLoading || loadingChallenge}
-                className="aw-btn aw-btn-outline aw-btn-sm"
-                style={{ width: '100%', minHeight: 42, borderColor: 'rgba(255,255,255,0.14)', color: '#b5aeb2' }}
+                className="aw-btn aw-btn-outline aw-btn-sm aw-login-admin-btn"
+                style={{ width: '100%', minHeight: 42 }}
               >
                 <ShieldCheck size={14} />
                 <span>
@@ -200,10 +203,10 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div style={{ maxWidth: 272 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600, color: '#ffffff', marginBottom: 6 }}>
+              <div className="aw-login-qr-title">
                 Наведите камеру телефона
               </div>
-              <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: 'rgba(245, 242, 239, 0.72)' }}>
+              <p className="aw-login-qr-desc">
                 Откроется Telegram с тремя числами — нажмите на ваш код для мгновенного входа.
               </p>
             </div>

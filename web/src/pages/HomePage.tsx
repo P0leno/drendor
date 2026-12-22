@@ -20,7 +20,6 @@ import { api } from '../api/client';
 import { FALLBACK_PRESETS } from '../api/presetsData';
 import { Preset, SubdomainCheckResponse } from '../api/types';
 import { AIGeneratorModal } from '../components/AIGeneratorModal';
-import { CrimsonSilkShader } from '../components/CrimsonSilkShader';
 import { HeroDualPhones3D } from '../components/HeroDualPhones3D';
 import { KubaiIcon, KubaiIconName } from '../components/KubaiIcon';
 import { SoarFooter, TopBar } from '../components/Layout';
@@ -325,9 +324,8 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Stage: Live Interactive Telegram Bot & Mini App Preview */}
-              <div className="aw-shader-stage aw-shader-stage--interactive aw-enter aw-enter-d1">
-                <CrimsonSilkShader />
+              {/* Right Stage: Interactive Visual Bot Flow + Peeking Mascot */}
+              <div className="aw-shader-stage aw-shader-stage--flow aw-enter aw-enter-d1">
                 <HeroDualPhones3D />
               </div>
             </div>
