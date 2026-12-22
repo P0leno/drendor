@@ -1,0 +1,51 @@
+services:
+  drendor-server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: drendor-server
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=18095
+      - DATA_DIR=/data
+    ports:
+      - "127.0.0.1:18095:18095"
+    volumes:
+      - drendor_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  drendor-caddy:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: drendor-caddy
+    restart: unless-stopped
+    depends_on:
+      - drendor-server
+    ports:
+      - "127.0.0.1:8095:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  drendor-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: drendor-tunnel
+    restart: unless-stopped
+    network_mode: "service:drendor-caddy"
+    depends_on:
+      - drendor-caddy
+    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN:-}
+    profiles:
+      - tunnel
+
+volumes:
+  drendor_data:

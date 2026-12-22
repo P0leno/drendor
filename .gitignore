@@ -1,0 +1,14 @@
+.env
+.tunnel_info.json
+.wrangler/
+server/data/
+server/drendor
+*.db
+*.db-wal
+*.db-shm
+*.log
+web/node_modules/
+web/dist/
+edge/node_modules/
+edge/.wrangler/
+.DS_Store

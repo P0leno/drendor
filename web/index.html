@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru" class="no-js" data-theme="dark" data-type="software">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta name="theme-color" content="#080708" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f1ec" media="(prefers-color-scheme: light)" />
+    <title>Drendor — Конструктор Telegram-ботов и Mini Apps</title>
+    <meta
+      name="description"
+      content="Собирайте Telegram-ботов и Mini Apps без кода: визуальный редактор, готовые шаблоны, приём оплат с 0% комиссии и круглосуточный облачный хостинг. 7 дней Pro бесплатно."
+    />
+    <script>
+      (function () {
+        var cl = document.documentElement.classList;
+        cl.remove('no-js');
+        cl.add('js');
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        cl.add(reduced ? 'reduced-motion' : 'no-reduced-motion');
+        cl.add(window.devicePixelRatio > 1 ? 'retina' : 'no-retina');
+        var touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        cl.add(touch ? 'touch' : 'no-touch');
+        var safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+        cl.add(safari ? 'safari' : 'no-safari');
+        cl.add(!reduced ? 'enhanced' : 'no-enhanced');
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="preload"
+      href="/fonts/InterVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23E11D48'/%3E%3Cpath d='M16 5C16.8 11.8 20.2 15.2 27 16C20.2 16.8 16.8 20.2 16 27C15.2 20.2 11.8 16.8 5 16C11.8 15.2 15.2 11.8 16 5Z' fill='white'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

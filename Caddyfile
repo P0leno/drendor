@@ -1,0 +1,45 @@
+:80 {
+	encode zstd gzip
+
+	# Subdomain Mini App requests (<slug>.drendor.com or <slug>.localhost) go directly to Go backend's Host router
+	@miniapp_host {
+		header_regexp sub Host ^([a-z0-9-]+)\.(drendor\.com|localhost)(:\d+)?$
+		not header Host drendor.com*
+		not header Host www.drendor.com*
+		not header Host api.drendor.com*
+		not path /api/*
+	}
+	handle @miniapp_host {
+		reverse_proxy drendor-server:18095 {
+			header_up X-Original-Host {host}
+		}
+	}
+
+	@forwarded_miniapp {
+		header_regexp fsub X-Forwarded-Host ^([a-z0-9-]+)\.drendor\.com$
+		not header X-Forwarded-Host drendor.com
+		not header X-Forwarded-Host www.drendor.com
+		not header X-Forwarded-Host api.drendor.com
+		not path /api/*
+	}
+	handle @forwarded_miniapp {
+		reverse_proxy drendor-server:18095 {
+			header_up Host {http.request.header.X-Forwarded-Host}
+			header_up X-Original-Host {http.request.header.X-Forwarded-Host}
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy drendor-server:18095
+	}
+
+	handle /m/* {
+		reverse_proxy drendor-server:18095
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}

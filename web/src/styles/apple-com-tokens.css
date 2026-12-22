@@ -1,0 +1,209 @@
+/* ==========================================================================
+   apple-com-tokens.css — Tuned to Drendor Signal Crimson (#e11d48 / #ff385c)
+   Preserves ric-modal, conic swatches, AAP, and reduced-motion accessibility.
+   ========================================================================== */
+
+:root {
+  --sk-font-display: "Unbounded", "Onest", -apple-system, BlinkMacSystemFont, sans-serif;
+  --sk-font-text: "Onest", "InterVar", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Light Editorial Paper Palette */
+  --sk-body-background-color: #f4f1ec;
+  --sk-fill: #ffffff;
+  --sk-fill-secondary: #faf8f5;
+  --sk-fill-tertiary: #f4f1ec;
+  --sk-fill-gray: #141213;
+  --sk-fill-gray-secondary: #6e686b;
+  --sk-fill-gray-tertiary: rgba(20, 18, 19, 0.14);
+  --sk-fill-gray-quaternary: #e8e3dc;
+
+  --sk-body-text-color: #141213;
+  --sk-headline-text-color: #141213;
+  --sk-glyph: #141213;
+  --sk-glyph-gray: #141213;
+  --sk-glyph-gray-secondary-alt: #3c3739;
+  --sk-glyph-gray-secondary: #5d575a;
+  --sk-glyph-gray-tertiary: #7d767a;
+  --sk-body-link-color: #be123c;
+  --sk-fill-blue: #e11d48;
+  --sk-glyph-orange: #c80e32;
+  --sk-glyph-green: #0d8a4b;
+  --sk-glyph-red: #c80e32;
+  --sk-link-disabled-opacity: 0.42;
+
+  --sk-focus-color: #e11d48;
+  --sk-focus-offset: 2px;
+
+  --apple-ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --apple-ease-chrome: cubic-bezier(0.22, 1, 0.36, 1);
+  --apple-ease-slide: cubic-bezier(0.22, 1, 0.36, 1);
+  --apple-ease-card: cubic-bezier(0.22, 1, 0.36, 1);
+  --apple-ease-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+
+  --staggered-delay: 0.12;
+  --staggered-opacity-duration: 0.8;
+  --staggered-translate-y: 24px;
+  --staggered-translate-y-duration: 0.65;
+
+  --apple-radius-pill: 980px;
+  --apple-radius-card: 20px;
+}
+
+[data-theme="dark"],
+.theme-dark,
+.section-dark {
+  --sk-body-background-color: #080708;
+  --sk-fill: #080708;
+  --sk-fill-secondary: #121012;
+  --sk-fill-tertiary: #191619;
+  --sk-fill-gray: #f5f2ef;
+  --sk-fill-gray-secondary: #948d91;
+  --sk-fill-gray-tertiary: rgba(255, 255, 255, 0.12);
+  --sk-fill-gray-quaternary: #242024;
+
+  --sk-body-text-color: #f5f2ef;
+  --sk-headline-text-color: #f5f2ef;
+  --sk-glyph: #ffffff;
+  --sk-glyph-gray: #f5f2ef;
+  --sk-glyph-gray-secondary-alt: #ccc6c9;
+  --sk-glyph-gray-secondary: #948d91;
+  --sk-glyph-gray-tertiary: #6b6568;
+  --sk-body-link-color: #ff385c;
+  --sk-fill-blue: #e11d48;
+  --sk-glyph-orange: #ff5775;
+  --sk-glyph-green: #22c55e;
+  --sk-glyph-red: #ff385c;
+}
+
+.theme-light,
+.section-light {
+  color-scheme: light;
+  --sk-body-background-color: #f4f1ec;
+  --sk-fill: #ffffff;
+  --sk-fill-secondary: #faf8f5;
+  --sk-fill-tertiary: #f4f1ec;
+  --sk-body-text-color: #141213;
+  --sk-headline-text-color: #141213;
+  --sk-glyph-gray-secondary: #5d575a;
+  --sk-glyph-gray-tertiary: #7d767a;
+  --sk-body-link-color: #be123c;
+  --sk-fill-blue: #e11d48;
+  background-color: #f4f1ec;
+  color: #141213;
+}
+
+/* Conic-Gradient Metallic Swatches */
+.apple-swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.apple-swatch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: conic-gradient(
+    from 90deg,
+    rgba(255, 255, 255, 0.1) 0deg,
+    rgba(255, 255, 255, 0.45) 90deg,
+    rgba(255, 255, 255, 0.08) 180deg,
+    rgba(255, 255, 255, 0) 300deg,
+    rgba(255, 255, 255, 0.1) 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent calc(50% - 1px), black 50%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent calc(50% - 1px), black 50%);
+}
+.apple-swatch[aria-checked="true"],
+.apple-swatch.active {
+  outline: 2px solid #e11d48;
+  outline-offset: 2px;
+}
+
+/* ric-modal Detail Sheet (clip-path rounded + zero-height sticky 44px close) */
+.apple-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow: auto;
+  background: rgba(8, 7, 8, 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.apple-modal-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 880px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  background: #141114;
+  color: #f5f2ef;
+  clip-path: inset(0 0 0 0 round 22px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.apple-modal-close-wrap {
+  position: sticky;
+  top: 18px;
+  align-self: flex-end;
+  height: 0;
+  z-index: 9999;
+}
+.apple-modal-close {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  margin-inline-end: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #231e23;
+  color: #f5f2ef;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+.apple-modal-close:hover {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+.apple-modal-close::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+}
+
+html.apple-scroll-locked {
+  overflow: hidden;
+}
+
+.will-change {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-staggered-item],
+  [data-enter] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

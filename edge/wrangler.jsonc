@@ -1,0 +1,35 @@
+{
+  "name": "drendor-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-19",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "DRENDOR_KV",
+      "id": "5ed73875bb6b4cbeb64745f3b8e66eb2"
+    }
+  ],
+  "vpc_services": [
+    {
+      "binding": "ORIGIN",
+      "service_id": "01a296d4-9812-77c0-839b-d46731290ae7"
+    }
+  ],
+  "vars": {
+    "BASE_DOMAIN": "drendor.com",
+    "EDGE_SECRET": "drendor_edge_sync_9f42a81c7e3b"
+  },
+  "routes": [
+    { "pattern": "drendor.com/*", "zone_name": "drendor.com" },
+    { "pattern": "*.drendor.com/*", "zone_name": "drendor.com" },
+    { "pattern": "demo.drendor.com", "custom_domain": true }
+  ]
+}
