@@ -2,8 +2,10 @@ package mainbot
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"log"
+	"math/big"
 	"regexp"
 	"strconv"
 	"strings"
@@ -223,9 +225,30 @@ func (r *Runner) handleMessage(ctx context.Context, msg *tg.Message) {
 	r.sendWelcomeMenu(ctx, chatID, user)
 }
 
+func generateThreeLoginCodes(realCode string) []string {
+	seen := map[string]bool{realCode: true}
+	codes := []string{realCode}
+	for len(codes) < 3 {
+		cand := store.RandomTwoDigitCode()
+		if !seen[cand] {
+			seen[cand] = true
+			codes = append(codes, cand)
+		}
+	}
+	// Cryptographic Fisher-Yates shuffle so the real number position is unpredictable
+	for i := len(codes) - 1; i > 0; i-- {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
+		if err == nil {
+			j := int(n.Int64())
+			codes[i], codes[j] = codes[j], codes[i]
+		}
+	}
+	return codes
+}
+
 func (r *Runner) sendLoginConfirmationPrompt(ctx context.Context, chatID int64, from *tg.User, challengeID string) {
 	ch, ok := r.store.GetLoginChallenge(challengeID)
-	if !ok || ch.Status == "expired" {
+	if !ok || ch.Status != "pending" {
 		_, _ = r.client.SendMessage(ctx, tg.SendMessageParams{
 			ChatID: chatID,
 			Text:   "⚠️ <b>Сессия входа устарела или не найдена.</b>\nОткройте страницу входа на <b>drendor.com</b> и попробуйте ещё раз.",
@@ -237,17 +260,26 @@ func (r *Runner) sendLoginConfirmationPrompt(ctx context.Context, chatID int64, 
 	if from.Username != "" {
 		uname = "@" + from.Username
 	}
+	options := generateThreeLoginCodes(ch.Code)
+	numberRow := make([]tg.InlineKeyboardButton, 0, 3)
+	for _, opt := range options {
+		numberRow = append(numberRow, tg.InlineKeyboardButton{
+			Text:         opt,
+			CallbackData: fmt.Sprintf("login_pick:%s:%s", ch.ID, opt),
+			Style:        "danger", // Drendor signature Signal Crimson system color (Bot API 9.4)
+		})
+	}
+
 	prompt := fmt.Sprintf(
-		"🔐 Подтверждение входа на <b>%s</b>\nКод на экране: <b>%s</b>\n\nАккаунт: <b>%s</b> (ID: <code>%d</code>)",
+		"🔐 <b>Подтверждение входа в %s</b>\n\nВыберите число, которое отображается сейчас на экране сайта:\n\nАккаунт: <b>%s</b> (ID: <code>%d</code>)",
 		r.cfg.BaseDomain,
-		tg.EscapeHTML(ch.Code),
 		tg.EscapeHTML(uname),
 		from.ID,
 	)
 	markup := &tg.InlineKeyboardMarkup{
 		InlineKeyboard: [][]tg.InlineKeyboardButton{
-			{{Text: fmt.Sprintf("✅ Подтвердить вход (%s)", ch.Code), CallbackData: "confirm_login:" + ch.ID}},
-			{{Text: "❌ Отмена", CallbackData: "cancel_login:" + ch.ID}},
+			numberRow,
+			{{Text: "Отмена", CallbackData: "cancel_login:" + ch.ID}},
 		},
 	}
 	_, _ = r.client.SendMessage(ctx, tg.SendMessageParams{
@@ -490,7 +522,57 @@ func (r *Runner) handleCallback(ctx context.Context, cq *tg.CallbackQuery) {
 	user, _ := r.store.UpsertTelegramUser(cq.From.ID, cq.From.Username, cq.From.FirstName, cq.From.LastName, r.cfg.AdminTGID)
 	data := cq.Data
 
-	// 1. Web Login Number Confirmation
+	// 1. Google-Style 3-Number Web Login Picker (2 random decoys + 1 real code)
+	if strings.HasPrefix(data, "login_pick:") {
+		rest := strings.TrimPrefix(data, "login_pick:")
+		parts := strings.SplitN(rest, ":", 2)
+		if len(parts) != 2 {
+			_ = r.client.AnswerCallbackQuery(ctx, cq.ID, "Некорректный запрос", true)
+			return
+		}
+		chID, pickedCode := parts[0], parts[1]
+		ch, ok := r.store.GetLoginChallenge(chID)
+		if !ok || ch.Status != "pending" {
+			_ = r.client.AnswerCallbackQuery(ctx, cq.ID, "Сессия устарела — обновите страницу входа", true)
+			return
+		}
+		if pickedCode != ch.Code {
+			r.store.ExpireLoginChallenge(chID)
+			_ = r.client.AnswerCallbackQuery(ctx, cq.ID, "❌ Неверное число — на сайте появился новый код", true)
+			if msgID != 0 {
+				_, _ = r.client.EditMessageText(ctx, tg.EditMessageTextParams{
+					ChatID:    chatID,
+					MessageID: msgID,
+					Text:      fmt.Sprintf("❌ <b>Выбрано неверное число (%s).</b>\n\nЗапрос входа отменён в целях безопасности. Вернитесь на <b>%s</b> — код уже обновился.", tg.EscapeHTML(pickedCode), r.cfg.BaseDomain),
+				})
+			}
+			return
+		}
+		_, _, err := r.store.ConfirmLoginChallenge(chID, cq.From.ID, cq.From.Username, cq.From.FirstName, r.cfg.AdminTGID)
+		if err != nil {
+			_ = r.client.AnswerCallbackQuery(ctx, cq.ID, "Ссылка устарела, обновите страницу входа", true)
+			return
+		}
+		_ = r.client.AnswerCallbackQuery(ctx, cq.ID, "✅ Вход подтверждён!", false)
+		doneText := fmt.Sprintf("✅ <b>Вход в %s подтверждён!</b>\n\nВернитесь в браузер — личный кабинет уже открыт.", r.cfg.BaseDomain)
+		if msgID != 0 {
+			_, _ = r.client.EditMessageText(ctx, tg.EditMessageTextParams{
+				ChatID:    chatID,
+				MessageID: msgID,
+				Text:      doneText,
+				ReplyMarkup: &tg.InlineKeyboardMarkup{
+					InlineKeyboard: [][]tg.InlineKeyboardButton{
+						{{Text: "Открыть кабинет", URL: r.cfg.SafeTelegramSiteURL(), Style: "danger"}},
+					},
+				},
+			})
+		} else {
+			_, _ = r.client.SendMessage(ctx, tg.SendMessageParams{ChatID: chatID, Text: doneText})
+		}
+		return
+	}
+
+	// Legacy direct confirm callback (kept for backwards compatibility)
 	if strings.HasPrefix(data, "confirm_login:") {
 		chID := strings.TrimPrefix(data, "confirm_login:")
 		_, _, err := r.store.ConfirmLoginChallenge(chID, cq.From.ID, cq.From.Username, cq.From.FirstName, r.cfg.AdminTGID)
@@ -507,7 +589,7 @@ func (r *Runner) handleCallback(ctx context.Context, cq *tg.CallbackQuery) {
 				Text:      doneText,
 				ReplyMarkup: &tg.InlineKeyboardMarkup{
 					InlineKeyboard: [][]tg.InlineKeyboardButton{
-						{{Text: "🌐 Открыть панель", URL: r.cfg.SafeTelegramSiteURL()}},
+						{{Text: "Открыть кабинет", URL: r.cfg.SafeTelegramSiteURL(), Style: "danger"}},
 					},
 				},
 			})
@@ -518,6 +600,8 @@ func (r *Runner) handleCallback(ctx context.Context, cq *tg.CallbackQuery) {
 	}
 
 	if strings.HasPrefix(data, "cancel_login:") {
+		chID := strings.TrimPrefix(data, "cancel_login:")
+		r.store.ExpireLoginChallenge(chID)
 		_ = r.client.AnswerCallbackQuery(ctx, cq.ID, "Вход отменён", false)
 		if msgID != 0 {
 			_, _ = r.client.EditMessageText(ctx, tg.EditMessageTextParams{

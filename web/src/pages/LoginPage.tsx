@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { api } from '../api/client';
 import { WebChallenge } from '../api/types';
 import { CrimsonSilkShader } from '../components/CrimsonSilkShader';
@@ -107,7 +107,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="aw-login-page">
-      {/* Live Animated Crimson Silk WebGL Backdrop (Same Engine as Home Hero) */}
+      {/* Live Animated Crimson Silk WebGL Backdrop */}
       <div className="aw-login-backdrop" aria-hidden="true">
         <CrimsonSilkShader />
         <div className="aw-login-vignette" />
@@ -117,7 +117,7 @@ export const LoginPage: React.FC = () => {
 
       <main id="main-content" className="aw-wrap aw-login-main">
         <section className="aw-login-monolith aw-enter" aria-label="Вход через Telegram">
-          {/* Left Panel: Editorial Verification Steps */}
+          {/* Left Panel: Verification Code + 3 Steps */}
           <div className="aw-login-left">
             <div>
               <h1 className="aw-login-title">
@@ -126,64 +126,56 @@ export const LoginPage: React.FC = () => {
                 <span className="aw-crimson">Telegram</span>
               </h1>
               <p className="aw-login-sub">
-                Без паролей, почты и SMS — подтвердите вход одним нажатием в нашем Telegram-боте.
+                Без паролей, почты и SMS — выберите нужное число из трёх вариантов в нашем Telegram-боте.
               </p>
             </div>
 
-            {/* Sculpted 2-Digit Code Display */}
+            {/* Clean Sans-Serif Code Box with Vertically Centered Refresh Icon */}
             <div className="aw-login-code-box">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span className="aw-mono-tag" style={{ color: '#9b9498', fontSize: 10.5 }}>
-                  КОД ПОДТВЕРЖДЕНИЯ
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 14, fontWeight: 500, color: '#e6e0e3' }}>
-                    Выберите это число в боте
-                  </span>
-                  <button
-                    type="button"
-                    onClick={initChallenge}
-                    title="Обновить код"
-                    aria-label="Обновить код подтверждения"
-                    className="aw-icon-circle"
-                    style={{ width: 28, height: 28, minWidth: 28, minHeight: 28 }}
-                  >
-                    <RefreshCw size={12} />
-                  </button>
-                </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="aw-login-code-label">Код подтверждения</div>
+                <div className="aw-login-code-hint">Выберите из 3 чисел в боте</div>
               </div>
 
-              <div className="aw-login-code-num tabular-nums">{displayCode}</div>
+              <div className="aw-login-code-right">
+                <button
+                  type="button"
+                  onClick={initChallenge}
+                  title="Обновить код"
+                  aria-label="Обновить код подтверждения"
+                  className="aw-login-refresh-btn"
+                >
+                  <RefreshCw size={14} />
+                </button>
+                <div className="aw-login-code-num tabular-nums">{displayCode}</div>
+              </div>
             </div>
 
-            {/* Clean Architectural 3-Step Hairline List */}
+            {/* 3 Clear Steps */}
             <ol className="aw-login-steps">
               {[
-                `Откройте бота @${botUsername} в Telegram`,
-                `Нажмите на число ${displayCode} в сообщении бота`,
-                'Кабинет откроется здесь автоматически',
+                'Откройте бота в Telegram по кнопке ниже или по QR-коду',
+                `Выберите число ${displayCode} из трёх вариантов в сообщении бота`,
+                'Личный кабинет откроется здесь автоматически',
               ].map((stepText, idx) => (
                 <li key={idx} className="aw-login-step">
-                  <span className="aw-mono-tag aw-crimson" style={{ fontSize: 11, minWidth: 22 }}>
-                    0{idx + 1}
-                  </span>
+                  <span className="aw-login-step-num">0{idx + 1}</span>
                   <span>{stepText}</span>
                 </li>
               ))}
             </ol>
 
-            {/* Primary CTA + Quiet Admin Entry */}
+            {/* Centered Primary Button + Quiet Admin Entry */}
             <div className="aw-login-actions">
               <a
                 href={deepLink}
                 target="_blank"
                 rel="noreferrer"
                 className="aw-btn aw-btn-primary"
-                style={{ width: '100%' }}
+                style={{ width: '100%', justifyContent: 'center' }}
               >
                 <Send size={15} />
                 <span>Открыть в Telegram</span>
-                <ArrowUpRight size={15} style={{ marginLeft: 'auto', opacity: 0.85 }} />
               </a>
 
               <button
@@ -207,18 +199,13 @@ export const LoginPage: React.FC = () => {
               <QrCodeSvg value={deepLink} size={216} showLogo />
             </div>
 
-            <div style={{ maxWidth: 270 }}>
+            <div style={{ maxWidth: 272 }}>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600, color: '#ffffff', marginBottom: 6 }}>
                 Наведите камеру телефона
               </div>
               <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: 'rgba(245, 242, 239, 0.72)' }}>
-                Откроется Telegram с готовой командой входа — ничего вводить вручную не нужно.
+                Откроется Telegram с тремя числами — нажмите на ваш код для мгновенного входа.
               </p>
-            </div>
-
-            <div className="aw-login-status-pill">
-              <span className="aw-status-dot" />
-              <span className="tabular-nums">Ожидаем подтверждение · код {displayCode}</span>
             </div>
           </div>
         </section>

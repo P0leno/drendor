@@ -501,6 +501,15 @@ func (s *Store) ConfirmLoginChallenge(id string, tgID int64, username, firstName
 	return &cp, u, nil
 }
 
+func (s *Store) ExpireLoginChallenge(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ch, ok := s.db.Challenges[id]; ok && ch.Status == "pending" {
+		ch.Status = "expired"
+		_ = s.saveLocked()
+	}
+}
+
 // --- MainBot Chat State ---
 
 func (s *Store) GetMainBotState(tgID int64) MainBotChatState {

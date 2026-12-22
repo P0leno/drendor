@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, LogOut, Moon, Sun } from 'lucide-react';
+import { ArrowUpRight, LogOut, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { lockAppleScroll } from '../lib/appleMotion';
@@ -53,32 +53,38 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
         К содержимому
       </a>
 
-      <header className={`aw-header-shell ${variant === 'hero' ? 'aw-header-shell--hero' : ''}`}>
-        <div className={`aw-header-island ${isDarkSurface ? 'is-dark' : 'is-light'}`}>
-          {/* Brand Mark */}
+      <header className={`aw-topbar ${isDarkSurface ? 'is-dark' : 'is-light'}`}>
+        <div className="aw-wrap aw-topbar-inner">
+          {/* Pure Editorial Brand Mark (Zero Pill/Circle Clutter) */}
           <Link to="/" className="aw-brand" aria-label="Drendor — на главную">
-            <span className="aw-brand-badge">
-              <DrendorStarIcon size={15} color="#ff385c" />
-            </span>
+            <DrendorStarIcon size={18} color="#e11d48" />
             <span className="aw-brand-word">Drendor</span>
           </Link>
 
-          {/* Contained Awwwards Pill Navigation Rail */}
-          <nav className="aw-nav-rail" aria-label="Основная навигация">
-            {navItems.map((item) => (
+          {/* True Awwwards Open Editorial Navigation with Kinetic Roll-Up Hover */}
+          <nav className="aw-nav-editorial" aria-label="Основная навигация">
+            {navItems.map((item, idx) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="aw-nav-pill"
+                className="aw-nav-kinetic"
                 aria-current={item.active ? 'page' : undefined}
               >
-                {item.label}
+                <span className="aw-nav-idx" aria-hidden="true">
+                  0{idx + 1}
+                </span>
+                <span className="aw-nav-roll">
+                  <span className="aw-nav-roll-a">{item.label}</span>
+                  <span className="aw-nav-roll-b" aria-hidden="true">
+                    {item.label}
+                  </span>
+                </span>
               </Link>
             ))}
           </nav>
 
-          {/* Right Action Cluster */}
-          <div className="aw-header-actions">
+          {/* Right Action Cluster — Clean, Asymmetric, Zero Unnecessary Buttons */}
+          <div className="aw-topbar-actions">
             {variant !== 'hero' && !hideLoginButton && (
               <button
                 type="button"
@@ -90,19 +96,10 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
               </button>
             )}
 
-            {hideLoginButton && !user && (
-              <Link to="/" className="aw-header-back-pill">
-                <ArrowLeft size={14} />
-                <span>На сайт</span>
-              </Link>
-            )}
-
             {!hideLoginButton && !user && (
-              <Link to="/login" className="aw-cta-magnetic aw-header-cta">
-                <span className="aw-cta-magnetic-label">Создать бота</span>
-                <span className="aw-cta-magnetic-orb" aria-hidden="true">
-                  <ArrowUpRight size={14} />
-                </span>
+              <Link to="/login" className="aw-header-primary">
+                <span>Создать бота</span>
+                <ArrowUpRight size={15} className="aw-header-arrow" />
               </Link>
             )}
 
@@ -135,7 +132,7 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
               </>
             )}
 
-            {/* Sculpted 2-Line Mobile Trigger */}
+            {/* Minimal Architectural 2-Line Mobile Trigger (No Heavy Border Circle) */}
             <button
               type="button"
               className="aw-hamburger"
@@ -143,31 +140,31 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
               aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+              <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
                 <line
-                  x1="2"
-                  y1={menuOpen ? '9' : '6'}
-                  x2="16"
-                  y2={menuOpen ? '9' : '6'}
+                  x1="1"
+                  y1={menuOpen ? '9' : '5.5'}
+                  x2="21"
+                  y2={menuOpen ? '9' : '5.5'}
                   stroke="currentColor"
-                  strokeWidth="1.65"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   style={{
-                    transformOrigin: '9px 9px',
+                    transformOrigin: '11px 9px',
                     transform: menuOpen ? 'rotate(45deg)' : 'none',
                     transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
                 />
                 <line
-                  x1="2"
-                  y1={menuOpen ? '9' : '12'}
-                  x2="16"
-                  y2={menuOpen ? '9' : '12'}
+                  x1="1"
+                  y1={menuOpen ? '9' : '12.5'}
+                  x2="21"
+                  y2={menuOpen ? '9' : '12.5'}
                   stroke="currentColor"
-                  strokeWidth="1.65"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   style={{
-                    transformOrigin: '9px 9px',
+                    transformOrigin: '11px 9px',
                     transform: menuOpen ? 'rotate(-45deg)' : 'none',
                     transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
@@ -234,7 +231,6 @@ export const SoarFooter: React.FC = () => {
   return (
     <footer className="aw-closing-footer">
       <div className="aw-wrap">
-        {/* Row 1: Editorial Closing CTA + Centered-Logo QR Card */}
         <div
           style={{
             display: 'flex',
@@ -291,12 +287,10 @@ export const SoarFooter: React.FC = () => {
           </a>
         </div>
 
-        {/* Monumental Edge-to-Edge Editorial Wordmark */}
         <div className="aw-giant-wordmark" aria-hidden="true">
           DRENDOR<span style={{ color: '#e11d48' }}>.</span>
         </div>
 
-        {/* Row 2: Equal-Edge 5-Column Directory */}
         <div className="aw-footer-cols">
           <div>
             <h4>Платформа</h4>

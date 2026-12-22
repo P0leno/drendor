@@ -133,13 +133,45 @@ func TestFullAPISuiteAndSubdomainRouting(t *testing.T) {
 		t.Fatalf("expected 2-digit code & challenge_id, got %+v", ch)
 	}
 
-	// Simulate user clicking [✅ Подтвердить вход] in @maintestksdcjsdbjbot
+	// Simulate user clicking a wrong decoy number first on a throwaway challenge -> must expire & NOT confirm
+	resBad, err := http.Post(ts.URL+"/api/v1/auth/web-challenge", "application/json", strings.NewReader(`{}`))
+	if err != nil || resBad.StatusCode != 200 {
+		t.Fatalf("create decoy challenge failed: %v", err)
+	}
+	var chBad store.LoginChallenge
+	_ = json.NewDecoder(resBad.Body).Decode(&chBad)
+	resBad.Body.Close()
+	wrongCode := "99"
+	if chBad.Code == "99" {
+		wrongCode = "11"
+	}
+	mb.ProcessUpdate(context.Background(), &tg.Update{
+		UpdateID: 999,
+		CallbackQuery: &tg.CallbackQuery{
+			ID:   "cq_login_wrong",
+			From: tg.User{ID: 6252527489, Username: "owner", FirstName: "Admin"},
+			Data: "login_pick:" + chBad.ID + ":" + wrongCode,
+			Message: &tg.Message{
+				MessageID: 54,
+				Chat:      tg.Chat{ID: 6252527489, Type: "private"},
+			},
+		},
+	})
+	resBadPoll, _ := http.Get(ts.URL + "/api/v1/auth/web-challenge/" + chBad.ID)
+	var badPoll struct{ Status string `json:"status"` }
+	_ = json.NewDecoder(resBadPoll.Body).Decode(&badPoll)
+	resBadPoll.Body.Close()
+	if badPoll.Status != "expired" {
+		t.Fatalf("expected wrong number pick to expire challenge, got %q", badPoll.Status)
+	}
+
+	// Simulate user clicking the real number out of 3 colored buttons in @maintestksdcjsdbjbot
 	mb.ProcessUpdate(context.Background(), &tg.Update{
 		UpdateID: 1,
 		CallbackQuery: &tg.CallbackQuery{
 			ID:   "cq_login_1",
 			From: tg.User{ID: 6252527489, Username: "owner", FirstName: "Admin"},
-			Data: "confirm_login:" + ch.ID,
+			Data: "login_pick:" + ch.ID + ":" + ch.Code,
 			Message: &tg.Message{
 				MessageID: 55,
 				Chat:      tg.Chat{ID: 6252527489, Type: "private"},

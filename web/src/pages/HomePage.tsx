@@ -448,22 +448,20 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Redesigned Architectural 4-Column Bottom Strip (Production Copy) */}
-            <div className="aw-hero-dock aw-enter aw-enter-d3">
+            {/* Awwwards Editorial Sculptural KPI Strip */}
+            <div className="aw-hero-kpi aw-enter aw-enter-d3">
               {[
-                ['01', 'Запуск за 3 минуты', 'Выберите готовый шаблон или соберите свой сценарий из блоков'],
-                ['02', '0% комиссии с продаж', 'Оплата через Telegram Stars, CryptoBot, xRocket и СБП напрямую вам'],
-                ['03', 'Хостинг 24/7 в облаке', 'Боты и Mini Apps работают стабильно на защищённом HTTPS-домене'],
-                ['04', '7 дней Pro бесплатно', 'Полный доступ сразу после входа, без привязки банковской карты'],
-              ].map(([num, title, desc]) => (
-                <div key={num} className="aw-hero-dock-cell">
-                  <span className="aw-mono-tag aw-crimson" style={{ fontSize: 11 }}>{num}</span>
-                  <div style={{ fontSize: 14.5, fontWeight: 600, color: '#f5f2ef', letterSpacing: '-0.01em' }}>
-                    {title}
+                { num: '3', unit: 'мин', desc: 'От идеи до готового бота по шаблону без кода' },
+                { num: '0', unit: '%', desc: 'Комиссия с оплат в Stars, CryptoBot, xRocket и СБП' },
+                { num: '24', unit: '/7', desc: 'Облачный хостинг ботов и Mini Apps с HTTPS' },
+                { num: '7', unit: 'дней', desc: 'Полный тариф Pro бесплатно, без привязки карты' },
+              ].map((kpi) => (
+                <div key={kpi.num + kpi.unit} className="aw-hero-kpi-cell">
+                  <div className="aw-hero-kpi-val tabular-nums">
+                    {kpi.num}
+                    <span className="aw-crimson">{kpi.unit}</span>
                   </div>
-                  <div style={{ fontSize: 12.5, lineHeight: 1.48, color: '#8f888c' }}>
-                    {desc}
-                  </div>
+                  <div className="aw-hero-kpi-desc">{kpi.desc}</div>
                 </div>
               ))}
             </div>
