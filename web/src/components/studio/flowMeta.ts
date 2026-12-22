@@ -118,7 +118,7 @@ export const NODE_META: Record<FlowNodeType, NodeMetaInfo> = {
     type: 'anon_hub',
     badge: 'Анонимки',
     title: 'Анонимные вопросы',
-    hint4: 'Вопросы с раскрытием 49 ⭐',
+    hint4: 'Вопросы с раскрытием 49 Stars',
     color: '#BE123C',
     bgSoft: 'rgba(190, 18, 60, 0.12)',
     category: 'dialog',

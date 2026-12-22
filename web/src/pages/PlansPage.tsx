@@ -226,19 +226,16 @@ export const PlansPage: React.FC = () => {
       <TopBar />
 
       <main className="page-wrap" style={{ paddingTop: 'clamp(28px, 4.5vw, 52px)' }}>
-        {/* Clean Apple Header */}
-        <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 32px' }}>
-          <span className="badge-pill badge-crimson" style={{ marginBottom: 14 }}>
-            Хостинг 24/7 · 7 дней Pro бесплатно
-          </span>
+        {/* Clean Editorial Header (No kicker above H1 per Impeccable) */}
+        <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 36px' }}>
           <h1 className="display-xl" style={{ marginBottom: 12 }}>
             Тарифы и хостинг
           </h1>
           <p className="t-body" style={{ margin: '0 auto 24px', color: 'var(--label-2)' }}>
-            Все 14 модулей и готовые пресеты входят в любой тариф. Оплата в Telegram Stars, CryptoBot, xRocket или по СБП.
+            7 дней Pro бесплатно при старте. Все 14 модулей и готовые шаблоны входят в любой тариф — оплата в Stars, CryptoBot, xRocket или по СБП.
           </p>
 
-          <div className="apple-segmented apple-segmented--pill" role="group" aria-label="Срок подписки">
+          <div className="aw-pill-group" role="group" aria-label="Срок подписки">
             {(
               [
                 { m: 1 as MonthsOption, label: '1 месяц' },
@@ -250,7 +247,7 @@ export const PlansPage: React.FC = () => {
               <button
                 key={opt.m}
                 type="button"
-                className="apple-segmented-btn"
+                className="aw-pill-btn"
                 aria-pressed={months === opt.m}
                 onClick={() => setMonths(opt.m)}
               >
@@ -269,16 +266,8 @@ export const PlansPage: React.FC = () => {
             return (
               <article
                 key={card.id}
-                className={card.highlight ? 'glass-surface glass-orbit' : 'apple-card'}
-                style={{
-                  padding: 24,
-                  borderRadius: 22,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: 20,
-                  minWidth: 0,
-                }}
+                className={`aw-price-card ${card.highlight ? 'is-featured' : ''}`}
+                style={{ minWidth: 0 }}
               >
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8 }}>

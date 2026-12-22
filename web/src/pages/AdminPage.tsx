@@ -26,7 +26,7 @@ import {
   PaymentTestProviderResponse,
 } from '../api/types';
 import { KubaiIcon } from '../components/KubaiIcon';
-import { SoarFooter, TopBar } from '../components/Layout';
+import { TopBar } from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -237,7 +237,6 @@ export const AdminPage: React.FC = () => {
             </Link>
           </div>
         </div>
-        <SoarFooter />
       </div>
     );
   }
@@ -258,11 +257,9 @@ export const AdminPage: React.FC = () => {
             marginBottom: 24,
           }}
         >
-          <div>
-            <span className="badge-pill badge-crimson" style={{ marginBottom: 6 }}>
-              Owner Console · TG ID 6252527489
-            </span>
-            <h1 className="display-md">Админ-центр Drendor</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <h1 className="display-md" style={{ margin: 0 }}>Админ-центр Drendor</h1>
+            <span className="badge-pill badge-neutral tabular-nums">TG ID 6252527489</span>
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -298,8 +295,8 @@ export const AdminPage: React.FC = () => {
         >
           <div className="apple-card" style={{ padding: 20 }}>
             <div className="t-caption" style={{ color: 'var(--label-3)' }}>Боты на платформе</div>
-            <div className="tabular-nums" style={{ fontSize: 30, fontWeight: 700, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Bot size={22} color="var(--accent)" />
+            <div className="operate-kpi-val tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Bot size={20} color="var(--accent)" />
               {overview?.total_bots ?? 0}
             </div>
             <div className="t-caption" style={{ color: 'var(--label-3)', marginTop: 4 }}>
@@ -307,38 +304,38 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="soar-card" style={{ padding: 20 }}>
-            <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 650 }}>Юзеры всех ботов</div>
-            <div style={{ fontSize: 30, fontWeight: 850, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Users size={22} color="#e11d48" />
+          <div className="apple-card" style={{ padding: 20 }}>
+            <div className="t-caption" style={{ color: 'var(--label-3)' }}>Юзеры всех ботов</div>
+            <div className="operate-kpi-val tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Users size={20} color="var(--accent)" />
               {(overview?.total_end_users ?? 0).toLocaleString('ru-RU')}
             </div>
-            <div style={{ fontSize: 12, color: '#059669', fontWeight: 700, marginTop: 4 }}>
+            <div className="t-caption" style={{ color: 'var(--green)', fontWeight: 600, marginTop: 4 }}>
               Доступны для рассылки Free-сети
             </div>
           </div>
 
-          <div className="soar-card" style={{ padding: 20 }}>
-            <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 650 }}>Доход ₽ / ⭐</div>
-            <div style={{ fontSize: 28, fontWeight: 850, marginTop: 4 }}>
+          <div className="apple-card" style={{ padding: 20 }}>
+            <div className="t-caption" style={{ color: 'var(--label-3)' }}>Доход RUB / Stars</div>
+            <div className="operate-kpi-val tabular-nums" style={{ fontSize: '1.55rem' }}>
               {(overview?.revenue_rub ?? 0).toLocaleString('ru-RU')} ₽{' '}
-              <span style={{ fontSize: 15, color: 'var(--crimson-600)' }}>
-                · {(overview?.revenue_stars ?? 0).toLocaleString('ru-RU')} ⭐
+              <span style={{ fontSize: 14, color: 'var(--accent-text)', fontWeight: 600 }}>
+                · {(overview?.revenue_stars ?? 0).toLocaleString('ru-RU')} Stars
               </span>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 4 }}>
+            <div className="t-caption" style={{ color: 'var(--label-3)', marginTop: 4 }}>
               Подписки + комиссии Stars
             </div>
           </div>
 
-          <div className="soar-card" style={{ padding: 20 }}>
-            <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 650 }}>
+          <div className="apple-card" style={{ padding: 20 }}>
+            <div className="t-caption" style={{ color: 'var(--label-3)' }}>
               Поддомены *.drendor.com
             </div>
-            <div style={{ fontSize: 30, fontWeight: 850, marginTop: 4 }}>
+            <div className="operate-kpi-val tabular-nums">
               {overview?.subdomains.length ?? 0}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 4 }}>
+            <div className="t-caption" style={{ color: 'var(--label-3)', marginTop: 4 }}>
               Активных рекламных кампаний: {overview?.active_ads ?? 0}
             </div>
           </div>
@@ -678,7 +675,7 @@ export const AdminPage: React.FC = () => {
             Все подключённые боты
           </h2>
           <p style={{ margin: '0 0 18px', fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-            Кнопка «⚡ Истечь 7д триал» мгновенно переводит бота в <code>free_ads</code> и отправляет реальное уведомление владельцу от @maintestksdcjsdbjbot.
+            Кнопка «Истечь 7д триал» мгновенно переводит бота в <code>free_ads</code> и отправляет реальное уведомление владельцу от @maintestksdcjsdbjbot.
           </p>
 
           {loading ? (
@@ -984,7 +981,12 @@ export const AdminPage: React.FC = () => {
         </section>
       </main>
 
-      <SoarFooter />
+      <footer className="operate-mini-footer">
+        <div className="page-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <span>Drendor · Админ-центр</span>
+          <span>Cloudflare Edge · Go Runtime</span>
+        </div>
+      </footer>
     </div>
   );
 };

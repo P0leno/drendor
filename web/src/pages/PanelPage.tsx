@@ -36,7 +36,7 @@ import {
 } from '../api/types';
 import { AIGeneratorModal } from '../components/AIGeneratorModal';
 import { KubaiIcon, KubaiIconName } from '../components/KubaiIcon';
-import { SoarFooter, TopBar } from '../components/Layout';
+import { TopBar } from '../components/Layout';
 import {
   BotChannelModerationTab,
   BotDatabaseTab,
@@ -396,7 +396,6 @@ export const PanelPage: React.FC = () => {
             </Link>
           </div>
         </div>
-        <SoarFooter />
       </div>
     );
   }
@@ -447,20 +446,20 @@ export const PanelPage: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI Bar */}
+        {/* KPI Bar (Operate mode: clean Onest tabular-nums) */}
         <div className="apple-grid-4" style={{ marginBottom: 24 }}>
           <div className="apple-card" style={{ padding: 18 }}>
             <div className="t-caption" style={{ color: 'var(--label-3)' }}>Ботов в работе</div>
-            <div className="tabular-nums" style={{ fontSize: '1.75rem', fontWeight: 700, marginTop: 4 }}>{bots.length}</div>
+            <div className="operate-kpi-val tabular-nums">{bots.length}</div>
             <div className="t-caption" style={{ color: 'var(--green)', marginTop: 4 }}>
-              Hot-Reload &lt; 10 мс
+              Обновление без перезапуска
             </div>
           </div>
 
           <div className="apple-card" style={{ padding: 18 }}>
             <div className="t-caption" style={{ color: 'var(--label-3)' }}>CRM Аудитория</div>
-            <div className="tabular-nums" style={{ fontSize: '1.75rem', fontWeight: 700, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Users size={20} color="var(--accent)" />
+            <div className="operate-kpi-val tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Users size={19} color="var(--accent)" />
               {Math.max(totalAudience, crmUsers.length).toLocaleString('ru-RU')}
             </div>
             <div className="t-caption" style={{ color: 'var(--label-3)', marginTop: 4 }}>
@@ -470,7 +469,7 @@ export const PanelPage: React.FC = () => {
 
           <div className="apple-card" style={{ padding: 18 }}>
             <div className="t-caption" style={{ color: 'var(--label-3)' }}>Кошелёк Stars / RUB</div>
-            <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 700, marginTop: 4 }}>
+            <div className="operate-kpi-val tabular-nums" style={{ fontSize: '1.45rem' }}>
               {(user?.balance_stars ?? 0).toLocaleString('ru-RU')} Stars{' '}
               <span className="t-footnote" style={{ color: 'var(--label-2)', fontWeight: 600 }}>
                 · {(user?.balance_rub ?? 0).toLocaleString('ru-RU')} ₽
@@ -483,7 +482,7 @@ export const PanelPage: React.FC = () => {
 
           <div className="apple-card" style={{ padding: 18 }}>
             <div className="t-caption" style={{ color: 'var(--label-3)' }}>Mini Apps *.drendor.com</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 700, marginTop: 4 }}>SSL Облако</div>
+            <div className="operate-kpi-val" style={{ fontSize: '1.45rem' }}>SSL Облако</div>
             <Link to="/miniapps" className="t-caption" style={{ color: 'var(--accent-text)', fontWeight: 600, display: 'inline-block', marginTop: 4 }}>
               Открыть Mini App Studio
             </Link>
@@ -1565,7 +1564,16 @@ export const PanelPage: React.FC = () => {
         }}
       />
 
-      <SoarFooter />
+      <footer className="operate-mini-footer">
+        <div className="page-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <span>Drendor · Панель управления</span>
+          <div style={{ display: 'flex', gap: 18 }}>
+            <Link to="/plans">Тарифы</Link>
+            <Link to="/miniapps">Mini Apps</Link>
+            <Link to="/studio/demo">Студия</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
