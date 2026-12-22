@@ -2778,6 +2778,7 @@ html.no-touch .aw-card-paper:hover {
 .aw-shader-stage--flow {
   position: relative;
   min-height: 448px;
+  padding: 0 !important;
   border-radius: 28px;
   overflow: hidden;
   background: #0d0c10;
@@ -2802,8 +2803,13 @@ html.no-touch .aw-card-paper:hover {
   position: relative;
   width: 100%;
   min-height: 448px;
+  border-radius: 28px;
   overflow: hidden;
   user-select: none;
+}
+
+.aw-flow-hero canvas {
+  border-radius: 28px;
 }
 
 .aw-flow-dots {

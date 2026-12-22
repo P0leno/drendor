@@ -426,8 +426,7 @@ export const HomePage: React.FC = () => {
                 <CrimsonSilkShader />
                 <div className="aw-silk-showcase-tint" aria-hidden="true" />
                 <div className="aw-silk-showcase-inner">
-                  <div className="aw-silk-top-row">
-                    <span className="aw-silk-pill">Облачный хостинг 24/7</span>
+                  <div className="aw-silk-top-row" style={{ justifyContent: 'flex-end' }}>
                     <svg width="20" height="20" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                       <path
                         d="M14 1.5C14.85 9.8 18.2 13.15 26.5 14C18.2 14.85 14.85 18.2 14 26.5C13.15 18.2 9.8 14.85 1.5 14C9.8 13.15 13.15 9.8 14 1.5Z"
