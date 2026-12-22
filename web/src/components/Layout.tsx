@@ -11,7 +11,7 @@ interface TopBarProps {
   hideLoginButton?: boolean;
 }
 
-export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButton = false }) => {
+export const TopBar: React.FC<TopBarProps> = ({ hideLoginButton = false }) => {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -45,7 +45,7 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
     ...(user?.is_admin ? [{ to: '/admin', label: 'Админ', active: isActive('/admin') }] : []),
   ];
 
-  const isDarkSurface = variant === 'hero' || theme === 'dark';
+  const isDarkSurface = theme === 'dark';
 
   return (
     <>
@@ -55,20 +55,8 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
 
       <header className={`aw-topbar ${isDarkSurface ? 'is-dark' : 'is-light'}`}>
         <div className="aw-wrap aw-topbar-inner">
-          {/* Official Drendor Brand Combo: 3D Ruby Glass D + Custom Wordmark */}
+          {/* Official Drendor Text-Only Wordmark */}
           <Link to="/" className="aw-brand" aria-label="Drendor — на главную">
-            <img
-              src="/brand/d-glass-ruby.png"
-              alt=""
-              aria-hidden="true"
-              style={{
-                width: 34,
-                height: 34,
-                objectFit: 'contain',
-                display: 'block',
-                flexShrink: 0,
-              }}
-            />
             <img
               src={isDarkSurface ? '/brand/drendor-wordmark-dark.svg' : '/brand/drendor-wordmark-light.svg'}
               alt="Drendor"
@@ -77,7 +65,6 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
                 width: 'auto',
                 display: 'block',
                 objectFit: 'contain',
-                marginLeft: -8,
               }}
             />
           </Link>
@@ -101,18 +88,17 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
             ))}
           </nav>
 
-          {/* Right Action Cluster — Clean, Asymmetric, Zero Unnecessary Buttons */}
+          {/* Right Action Cluster — Theme Toggle Always Accessible */}
           <div className="aw-topbar-actions">
-            {variant !== 'hero' && !hideLoginButton && (
-              <button
-                type="button"
-                className="aw-icon-circle"
-                onClick={toggleTheme}
-                aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
-              >
-                {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-              </button>
-            )}
+            <button
+              type="button"
+              className="aw-icon-circle"
+              onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
+              title={theme === 'light' ? 'Тёмная тема' : 'Светлая тема'}
+            >
+              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
 
             {!hideLoginButton && !user && (
               <Link to="/login" className="aw-header-primary">
@@ -245,6 +231,8 @@ export const TopBar: React.FC<TopBarProps> = ({ variant = 'solid', hideLoginButt
  */
 export const SoarFooter: React.FC = () => {
   const { user } = useAuth();
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
 
   return (
     <footer className="aw-closing-footer">
@@ -259,7 +247,7 @@ export const SoarFooter: React.FC = () => {
           }}
         >
           <div style={{ maxWidth: 680 }}>
-            <h2 className="aw-h2" style={{ color: '#f5f2ef', marginBottom: 26 }}>
+            <h2 className="aw-h2" style={{ color: 'var(--label)', marginBottom: 26 }}>
               Запустите бота и Mini App для вашего проекта уже сегодня.
             </h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -287,10 +275,10 @@ export const SoarFooter: React.FC = () => {
             }}
           >
             <div style={{ maxWidth: 190, textAlign: 'right' }}>
-              <div style={{ fontSize: 20, fontWeight: 700, color: '#f5f2ef', marginBottom: 8, letterSpacing: '-0.02em' }}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--label)', marginBottom: 8, letterSpacing: '-0.02em' }}>
                 Быстрый вход
               </div>
-              <div style={{ fontSize: 14.5, color: '#a39ba0', lineHeight: 1.48 }}>
+              <div style={{ fontSize: 14.5, color: 'var(--label-2)', lineHeight: 1.48 }}>
                 Наведите камеру телефона, чтобы открыть кабинет в Telegram
               </div>
             </div>
@@ -303,7 +291,9 @@ export const SoarFooter: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
-                boxShadow: '0 0 0 1px rgba(255,255,255,0.22), 0 18px 48px rgba(225, 29, 72, 0.24)',
+                boxShadow: isLight
+                  ? '0 12px 32px rgba(20, 18, 19, 0.12), 0 0 0 1px rgba(20, 18, 19, 0.08)'
+                  : '0 0 0 1px rgba(255,255,255,0.22), 0 18px 48px rgba(225, 29, 72, 0.24)',
               }}
             >
               <QrCodeSvg value="https://t.me/maintestksdcjsdbjbot" size={188} showLogo />
@@ -313,7 +303,7 @@ export const SoarFooter: React.FC = () => {
 
         <div className="aw-giant-wordmark" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <img
-            src="/brand/drendor-wordmark-dark.svg"
+            src={isLight ? '/brand/drendor-wordmark-light.svg' : '/brand/drendor-wordmark-dark.svg'}
             alt="DRENDOR"
             style={{
               width: '100%',

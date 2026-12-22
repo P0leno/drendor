@@ -4,10 +4,17 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  Cpu,
+  CreditCard,
+  Globe,
+  Layers,
   Plus,
+  Server,
+  ShieldCheck,
   Sparkles,
   X,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { FALLBACK_PRESETS } from '../api/presetsData';
@@ -19,7 +26,8 @@ import { KubaiIcon, KubaiIconName } from '../components/KubaiIcon';
 import { SoarFooter, TopBar } from '../components/Layout';
 import { MINIAPP_ARCHETYPES } from '../components/miniapp/appleMiniAppPreview';
 import { useAuth } from '../context/AuthContext';
-import { lockAppleScroll, raf, ScrollInertia } from '../lib/appleMotion';
+import { useTheme } from '../context/ThemeContext';
+import { lockAppleScroll, raf } from '../lib/appleMotion';
 
 type MonthsOption = 1 | 3 | 6 | 12;
 type PresetFilterId = 'all' | 'hits' | 'shops' | 'channels' | 'funnels' | 'services';
@@ -36,7 +44,6 @@ interface RicModalPayload {
   secondaryTo?: string;
 }
 
-// Moment 1: Scrubbed Editorial Statement tokens (production copy)
 const STATEMENT_TOKENS: Array<{ word: string; accent?: boolean }> = [
   { word: 'Обычно' }, { word: 'запуск' }, { word: 'в' }, { word: 'Telegram' }, { word: 'растягивается' },
   { word: 'на' }, { word: 'недели:' }, { word: 'сервер,' }, { word: 'код,' }, { word: 'платёжки,' },
@@ -50,40 +57,11 @@ const STATEMENT_TOKENS: Array<{ word: string; accent?: boolean }> = [
   { word: 'за', accent: true }, { word: 'один', accent: true }, { word: 'вечер.', accent: true },
 ];
 
-// Moment 2: Pinned Chapters (clear customer-facing production Russian)
-const PINNED_CHAPTERS = [
-  {
-    id: 'engine',
-    num: '01',
-    title: 'Визуальный редактор сценариев',
-    desc: 'Соединяйте команды, меню, проверки подписки, таблицы клиентов и выдачу товаров на одном холсте. Изменения применяются сразу, без перезапуска бота.',
-  },
-  {
-    id: 'ai',
-    num: '02',
-    title: 'ИИ-помощник для быстрой сборки',
-    desc: 'Опишите задачу обычными словами — помощник предложит структуру бота, напишет тексты, расставит кнопки и аккуратно добавит премиум-эмодзи Telegram.',
-  },
-  {
-    id: 'miniapps',
-    num: '03',
-    title: 'Витрины и Mini Apps на своём адресе',
-    desc: 'Запускайте каталоги, кабинеты подписок, курсы и розыгрыши прямо внутри Telegram. Каждое приложение получает адрес вида brand.drendor.com и HTTPS.',
-  },
-  {
-    id: 'payments',
-    num: '04',
-    title: 'Прямой приём платежей без комиссии',
-    desc: 'Подключайте Telegram Stars, CryptoBot, xRocket и СБП за минуту. Все поступления приходят напрямую на ваши счета — Drendor не берёт процент с продаж.',
-  },
-];
-
 const DISCOUNTS: Record<MonthsOption, number> = { 1: 1, 3: 0.9, 6: 0.82, 12: 0.7 };
 
 const PRICING_PLANS = [
   {
     id: 'free' as const,
-    code: '01',
     name: 'Старт',
     monthlyRub: 0,
     badge: '7 дней Pro',
@@ -98,7 +76,6 @@ const PRICING_PLANS = [
   },
   {
     id: 'pro' as const,
-    code: '02',
     name: 'Pro',
     monthlyRub: 299,
     badge: 'Популярный',
@@ -113,7 +90,6 @@ const PRICING_PLANS = [
   },
   {
     id: 'miniapp_pro' as const,
-    code: '03',
     name: 'MiniApp Pro',
     monthlyRub: 490,
     badge: 'Боты + Mini Apps',
@@ -128,7 +104,6 @@ const PRICING_PLANS = [
   },
   {
     id: 'max' as const,
-    code: '04',
     name: 'Max',
     monthlyRub: 790,
     badge: 'Для студий',
@@ -218,21 +193,17 @@ function matchesPresetCategory(preset: Preset, filter: PresetFilterId): boolean 
 
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
 
   const [presets, setPresets] = useState<Preset[]>(FALLBACK_PRESETS);
   const [presetFilter, setPresetFilter] = useState<PresetFilterId>('all');
   const [showAllPresets, setShowAllPresets] = useState(false);
 
-  // Moment 1 & 2 interactive state
   const [wordProgress, setWordProgress] = useState(0.14);
-  const [activeChapter, setActiveChapter] = useState(0);
-  const [chapterLockedByClick, setChapterLockedByClick] = useState(false);
-  const [aiEmojiConsent, setAiEmojiConsent] = useState(true);
-  const [selectedMiniAppIdx, setSelectedMiniAppIdx] = useState(0);
   const [payDemoRub, setPayDemoRub] = useState(490);
 
-  // Subdomain checker
+  // Subdomain checker inside Bento
   const [slugInput, setSlugInput] = useState('mybrand');
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugResult, setSlugResult] = useState<SubdomainCheckResponse | null>(null);
@@ -243,8 +214,6 @@ export const HomePage: React.FC = () => {
   const [ricModal, setRicModal] = useState<RicModalPayload | null>(null);
 
   const statementRef = useRef<HTMLElement | null>(null);
-  const pinnedRef = useRef<HTMLElement | null>(null);
-  const monolithRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     api
@@ -255,7 +224,6 @@ export const HomePage: React.FC = () => {
       .catch(() => {});
   }, []);
 
-  // Scroll choreography: Moment 1 (word-highlight) + Moment 2 (pinned-chapters) + Monolith inertia
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
@@ -263,20 +231,9 @@ export const HomePage: React.FC = () => {
       return;
     }
 
-    const monolithInertia = new ScrollInertia({
-      ease: 0.08,
-      onDraw: (v) => {
-        if (monolithRef.current) {
-          const y = (v - 0.5) * -32;
-          monolithRef.current.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
-        }
-      },
-    });
-
     const onScroll = () => {
       raf.read(() => {
         const vh = window.innerHeight || 900;
-
         if (statementRef.current) {
           const r = statementRef.current.getBoundingClientRect();
           const start = vh * 0.88;
@@ -284,32 +241,14 @@ export const HomePage: React.FC = () => {
           const raw = (start - r.top) / Math.max(1, start - end);
           setWordProgress(Math.max(0.08, Math.min(1, raw)));
         }
-
-        if (pinnedRef.current && !chapterLockedByClick && window.innerWidth >= 980) {
-          const r = pinnedRef.current.getBoundingClientRect();
-          if (r.top < vh * 0.45 && r.bottom > vh * 0.3) {
-            const p = Math.max(0, Math.min(0.999, (vh * 0.35 - r.top) / Math.max(1, r.height - vh * 0.4)));
-            setActiveChapter(Math.min(3, Math.floor(p * 4)));
-          }
-        }
-
-        if (monolithRef.current) {
-          const r = monolithRef.current.getBoundingClientRect();
-          const p = (vh - r.top) / (vh + r.height);
-          monolithInertia.setProgress(p);
-        }
       });
     };
 
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      monolithInertia.destroy();
-    };
-  }, [chapterLockedByClick]);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-  // ric-modal Escape + zero-CLS scroll lock
   useEffect(() => {
     if (!ricModal) return;
     lockAppleScroll(true);
@@ -349,21 +288,19 @@ export const HomePage: React.FC = () => {
     [presets, presetFilter]
   );
   const visiblePresets = showAllPresets ? filteredPresets : filteredPresets.slice(0, 6);
-
-  const activeMiniApp = MINIAPP_ARCHETYPES[selectedMiniAppIdx] || MINIAPP_ARCHETYPES[0];
+  const isLight = theme === 'light';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#080708', color: '#f5f2ef' }}>
+    <div className="aw-page-root">
       <TopBar variant="hero" />
 
       <main id="main-content">
         {/* =====================================================================
-            SCREEN 1 — AWWWARDS EDITORIAL HERO (WebGL Crimson Silk + Dual 3D Phones)
+            SCREEN 1 — HERO (Interactive Live Bot Preview over Crimson Silk)
            ===================================================================== */}
         <section className="aw-hero">
           <div className="aw-wrap" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div className="aw-hero-split">
-              {/* Left Span-5 Editorial Headline + Human Prod Copy + Symmetric Actions */}
               <div style={{ minWidth: 0 }}>
                 <h1 className="aw-h1 aw-enter" style={{ marginBottom: 22 }}>
                   Конструктор
@@ -373,16 +310,7 @@ export const HomePage: React.FC = () => {
                   <span className="aw-crimson">и Mini Apps.</span>
                 </h1>
 
-                <p
-                  className="aw-enter aw-enter-d1"
-                  style={{
-                    margin: '0 0 32px',
-                    fontSize: '1.0625rem',
-                    lineHeight: 1.58,
-                    color: '#a39ba0',
-                    maxWidth: 468,
-                  }}
-                >
+                <p className="aw-hero-lead aw-enter aw-enter-d1">
                   Собирайте ботов и мини-приложения без кода: визуальный редактор, готовые шаблоны, прямой приём оплат и круглосуточный хостинг в одном сервисе.
                 </p>
 
@@ -397,14 +325,14 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Span-7: Pure Animated Crimson Silk Shader + Two 3D Titanium iPhones */}
-              <div className="aw-shader-stage aw-enter aw-enter-d1">
+              {/* Right Stage: Live Interactive Telegram Bot & Mini App Preview */}
+              <div className="aw-shader-stage aw-shader-stage--interactive aw-enter aw-enter-d1">
                 <CrimsonSilkShader />
                 <HeroDualPhones3D />
               </div>
             </div>
 
-            {/* Awwwards Editorial Sculptural KPI Strip */}
+            {/* Bottom 4-Column Sculptural KPI Strip */}
             <div className="aw-hero-kpi aw-enter aw-enter-d3">
               {[
                 { num: '3', unit: 'мин', desc: 'От идеи до готового бота по шаблону без кода' },
@@ -425,7 +353,7 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SCREEN 2 — MOMENT 1: SCRUBBED EDITORIAL WORD-HIGHLIGHT (#080708)
+            SCREEN 2 — EDITORIAL WORD-HIGHLIGHT STATEMENT
            ===================================================================== */}
         <section ref={statementRef} className="aw-statement-band" data-moment="word-highlight">
           <div className="aw-wrap">
@@ -435,9 +363,13 @@ export const HomePage: React.FC = () => {
                 const lit = wordProgress >= threshold;
                 const color = lit
                   ? tk.accent
-                    ? '#ff385c'
-                    : '#f5f2ef'
-                  : '#383236';
+                    ? isLight
+                      ? '#be123c'
+                      : '#ff385c'
+                    : 'var(--label)'
+                  : isLight
+                    ? '#cfc7bf'
+                    : '#383236';
                 return (
                   <React.Fragment key={i}>
                     <span className="aw-word-token" style={{ color }}>
@@ -451,329 +383,202 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SCREENS 3–4 — MOMENT 2: PINNED CHAPTERS ON WARM PAPER (#f4f1ec)
+            SCREEN 3 — REDESIGNED CAPABILITIES BENTO (Replaces Old Pinned Chapters)
            ===================================================================== */}
-        <section ref={pinnedRef} className="aw-paper-band theme-light" data-moment="pinned-chapters">
+        <section className="aw-section-band aw-section-alt">
           <div className="aw-wrap">
-            <div style={{ marginBottom: 42 }}>
-              <h2 className="aw-h2" style={{ color: '#141213', maxWidth: 720 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 38 }}>
+              <h2 className="aw-h2" style={{ maxWidth: 680 }}>
                 Всё необходимое для работы в Telegram.
               </h2>
+              <Link to="/studio/demo" className="aw-btn aw-btn-outline aw-btn-sm">
+                <span>Открыть редактор</span>
+                <ArrowUpRight size={15} />
+              </Link>
             </div>
 
-            <div className="aw-pinned-grid">
-              {/* Left 4 Chapters */}
-              <div>
-                {PINNED_CHAPTERS.map((ch, idx) => {
-                  const active = idx === activeChapter;
-                  return (
-                    <button
-                      key={ch.id}
-                      type="button"
-                      aria-current={active ? 'step' : undefined}
-                      className="aw-chapter-btn"
-                      onClick={() => {
-                        setActiveChapter(idx);
-                        setChapterLockedByClick(true);
-                        window.setTimeout(() => setChapterLockedByClick(false), 1800);
+            <div className="aw-cap-bento">
+              {/* Card 1 (Wide): Visual Studio */}
+              <article className="aw-cap-card aw-cap-card--wide">
+                <div className="aw-cap-head">
+                  <span className="aw-cap-ico"><Layers size={20} /></span>
+                  <div>
+                    <h3 className="aw-h3">Визуальный редактор сценариев</h3>
+                    <p className="aw-cap-sub">
+                      14 модулей на одном холсте: меню, проверка подписки, таблицы БД, автовыдача и посты в канал. Правки применяются без перезапуска бота.
+                    </p>
+                  </div>
+                </div>
+                <div className="aw-cap-flow-strip">
+                  {['Команда /start', 'Проверка канала', 'Оплата 0%', 'Автовыдача и CRM'].map((step, i) => (
+                    <div key={step} className={`aw-cap-step ${i === 2 ? 'is-accent' : ''}`}>
+                      <span className="aw-cap-step-num">0{i + 1}</span>
+                      <span>{step}</span>
+                    </div>
+                  ))}
+                </div>
+              </article>
+
+              {/* Card 2: AI Builder */}
+              <article className="aw-cap-card">
+                <div className="aw-cap-head">
+                  <span className="aw-cap-ico"><Sparkles size={20} /></span>
+                  <div>
+                    <h3 className="aw-h3">Сборка бота через ИИ</h3>
+                    <p className="aw-cap-sub">
+                      Опишите задачу обычными словами — ИИ составит структуру, тексты, цветные кнопки и премиум-эмодзи.
+                    </p>
+                  </div>
+                </div>
+                <button type="button" onClick={() => setAiModalOpen(true)} className="aw-btn aw-btn-primary aw-btn-sm" style={{ alignSelf: 'flex-start', marginTop: 'auto' }}>
+                  <Sparkles size={14} />
+                  <span>Собрать с ИИ</span>
+                </button>
+              </article>
+
+              {/* Card 3: Mini Apps + Live Subdomain Checker */}
+              <article className="aw-cap-card">
+                <div className="aw-cap-head">
+                  <span className="aw-cap-ico"><Globe size={20} /></span>
+                  <div>
+                    <h3 className="aw-h3">Mini Apps на *.drendor.com</h3>
+                    <p className="aw-cap-sub">
+                      {MINIAPP_ARCHETYPES.length} форматов витрин, загрузка своего HTML и автоматический HTTPS.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleCheckSubdomain} className="aw-domain-form">
+                  <div className="aw-domain-input-wrap">
+                    <input
+                      type="text"
+                      value={slugInput}
+                      onChange={(e) => {
+                        setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+                        setSlugResult(null);
                       }}
-                      style={{ opacity: active ? 1 : 0.48 }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span
-                          className="aw-mono-tag"
-                          style={{ color: active ? '#be123c' : '#7d767a' }}
-                        >
-                          {ch.num}
-                        </span>
-                        <h3 className="aw-h3" style={{ color: '#141213' }}>
-                          {ch.title}
-                        </h3>
-                      </div>
-                      <p style={{ margin: '4px 0 0 28px', fontSize: 15, lineHeight: 1.52, color: '#524c4f' }}>
-                        {ch.desc}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
+                      aria-label="Адрес вашего Mini App"
+                    />
+                    <span>.drendor.com</span>
+                  </div>
+                  <button type="submit" disabled={slugChecking} className="aw-btn aw-btn-primary aw-btn-sm">
+                    {slugChecking ? '...' : 'Проверить'}
+                  </button>
+                </form>
 
-              {/* Right Sticky Obsidian Product Stage */}
-              <div className="aw-sticky-stage">
-                {/* Chapter 01: Redesigned Clean Architecture Stage */}
-                {activeChapter === 0 && (
-                  <div
-                    style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 22 }}
-                  >
-                    <div>
-                      <div style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-0.02em', color: '#f5f2ef' }}>
-                        От сообщения до результата — 4 шага
-                      </div>
-                      <p style={{ margin: '6px 0 0', fontSize: 14, color: '#9b9498', lineHeight: 1.5 }}>
-                        Собирайте логику блоками на холсте. Бот обновляется мгновенно, без простоя и перезапуска.
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {[
-                        { step: '01', title: 'Клиент нажимает /start или кнопку', meta: 'Триггер' },
-                        { step: '02', title: 'Проверка подписки и сохранение в базу', meta: 'Условие + БД' },
-                        { step: '03', title: 'Счёт через Stars, CryptoBot или СБП', meta: 'Оплата 0%' },
-                        { step: '04', title: 'Автовыдача ключа, роли или поста в канал', meta: 'Мгновенно' },
-                      ].map((row, idx) => (
-                        <div
-                          key={row.step}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 14,
-                            padding: '14px 16px',
-                            borderRadius: 14,
-                            background: idx === 2 ? 'rgba(225, 29, 72, 0.14)' : 'rgba(255, 255, 255, 0.035)',
-                            border: idx === 2 ? '1px solid rgba(225, 29, 72, 0.45)' : '1px solid rgba(255, 255, 255, 0.08)',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                            <span className="aw-mono-tag" style={{ color: idx === 2 ? '#ff6b86' : '#7c7579', fontSize: 11 }}>
-                              {row.step}
-                            </span>
-                            <span style={{ fontSize: 14.5, fontWeight: 600, color: '#f5f2ef' }}>
-                              {row.title}
-                            </span>
-                          </div>
-                          <span
-                            className="aw-mono-tag"
-                            style={{ fontSize: 10.5, color: idx === 2 ? '#ff8ea2' : '#9b9498', whiteSpace: 'nowrap' }}
-                          >
-                            {row.meta}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.10)', paddingTop: 16 }}>
-                      <span style={{ fontSize: 13, color: '#9b9498' }}>14 модулей · горячее сохранение</span>
-                      <Link to="/studio/demo" className="aw-btn aw-btn-primary aw-btn-sm">
-                        <span>Открыть редактор</span>
-                        <ArrowUpRight size={15} />
-                      </Link>
-                    </div>
+                {slugResult && (
+                  <div style={{ fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, color: slugResult.available ? 'var(--green)' : 'var(--accent)' }}>
+                    {slugResult.available ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+                    {slugResult.full_domain} — {slugResult.available ? 'свободен' : 'занят'}
                   </div>
                 )}
+              </article>
 
-                {/* Chapter 02: Interactive AI Copilot Stage */}
-                {activeChapter === 1 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 18 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                      <div>
-                        <div className="aw-mono-tag aw-crimson">ИИ-ПОМОЩНИК</div>
-                        <div style={{ fontSize: 18, fontWeight: 600, marginTop: 4 }}>
-                          От описания до готового сценария
-                        </div>
-                      </div>
+              {/* Card 4 (Wide): Direct Payments 0% Calculator */}
+              <article className="aw-cap-card aw-cap-card--wide">
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+                  <div className="aw-cap-head" style={{ flex: '1 1 280px' }}>
+                    <span className="aw-cap-ico"><CreditCard size={20} /></span>
+                    <div>
+                      <h3 className="aw-h3">Прямой приём платежей · 0% комиссии</h3>
+                      <p className="aw-cap-sub">
+                        Деньги поступают напрямую на ваши счета и кошельки — Drendor не берёт процент с оборота.
+                      </p>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {[299, 490, 990].map((val) => (
                       <button
+                        key={val}
                         type="button"
-                        onClick={() => setAiEmojiConsent((v) => !v)}
-                        className="aw-btn aw-btn-outline aw-btn-sm"
-                        style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }}
+                        onClick={() => setPayDemoRub(val)}
+                        className={`aw-amt-chip tabular-nums ${payDemoRub === val ? 'is-active' : ''}`}
                       >
-                        Премиум-эмодзи: {aiEmojiConsent ? 'Да' : 'Нет'}
+                        {val} ₽
                       </button>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      <div style={{ padding: 14, borderRadius: 14, background: '#191619', fontSize: 14, color: '#e6e0e3' }}>
-                        <strong style={{ color: '#ff4769' }}>Запрос:</strong> Собери бота для продажи подписок с проверкой канала, пробным доступом на 3 дня и оплатой через Stars и CryptoBot.
-                      </div>
-                      <div style={{ padding: 16, borderRadius: 14, background: '#141114', border: '1px solid rgba(225,29,72,0.34)', fontSize: 13.5, color: '#ccc6c9' }}>
-                        <div style={{ fontWeight: 600, color: '#ffffff', marginBottom: 8 }}>
-                          План сборки · 6 шагов · {aiEmojiConsent ? 'С премиум-эмодзи и цветными кнопками' : 'Строгое текстовое оформление'}
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, fontSize: 12.5 }}>
-                          <span>01. Приветствие и реф-учёт</span>
-                          <span>02. Проверка подписки на канал</span>
-                          <span>03. Выдача пробного доступа</span>
-                          <span>04. Оплата в Stars и USDT</span>
-                          <span>05. Автовыдача доступа из базы</span>
-                          <span>06. Кнопка входа в Mini App</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.10)', paddingTop: 16 }}>
-                      <span className="aw-mono-tag" style={{ color: '#9b9498' }}>ГОТОВЫЙ ГРАФ ЗА МИНУТУ</span>
-                      <button type="button" onClick={() => setAiModalOpen(true)} className="aw-btn aw-btn-primary aw-btn-sm">
-                        <Sparkles size={14} />
-                        <span>Попробовать ИИ</span>
-                      </button>
-                    </div>
+                    ))}
                   </div>
-                )}
+                </div>
 
-                {/* Chapter 03: Live 12 Mini Apps + Subdomain Checker */}
-                {activeChapter === 2 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 16 }}>
-                    <div>
-                      <div className="aw-mono-tag aw-crimson">TELEGRAM MINI APPS</div>
-                      <div style={{ fontSize: 18, fontWeight: 600, marginTop: 4 }}>
-                        12 форматов приложений и личный поддомен
-                      </div>
+                <div className="aw-pay-strip">
+                  {[
+                    { name: 'Telegram Stars', val: `${Math.round(payDemoRub / 2)} ★` },
+                    { name: 'CryptoBot', val: `${(payDemoRub / 92).toFixed(2)} USDT` },
+                    { name: 'xRocket', val: `${(payDemoRub / 480).toFixed(2)} TON` },
+                    { name: 'СБП / карты РФ', val: `${payDemoRub} ₽` },
+                  ].map((g) => (
+                    <div key={g.name} className="aw-pay-mini">
+                      <span>{g.name}</span>
+                      <strong className="tabular-nums">{g.val}</strong>
                     </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {MINIAPP_ARCHETYPES.slice(0, 8).map((m, idx) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setSelectedMiniAppIdx(idx)}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 980,
-                            border: selectedMiniAppIdx === idx ? '1px solid #e11d48' : '1px solid rgba(255,255,255,0.14)',
-                            background: selectedMiniAppIdx === idx ? 'rgba(225,29,72,0.18)' : '#171417',
-                            color: '#f5f2ef',
-                            fontSize: 12.5,
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div style={{ padding: 16, borderRadius: 14, background: '#171417', border: '1px solid rgba(255,255,255,0.10)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <strong style={{ fontSize: 15 }}>{activeMiniApp.defaultTitle}</strong>
-                        <span className="aw-mono-tag aw-crimson">{activeMiniApp.badge}</span>
-                      </div>
-                      <p style={{ margin: '0 0 12px', fontSize: 13.5, color: '#a39ba0', lineHeight: 1.48 }}>
-                        {activeMiniApp.shortDesc}
-                      </p>
-                      <form onSubmit={handleCheckSubdomain} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        <div style={{ flex: '1 1 180px', display: 'flex', alignItems: 'center', background: '#0b0a0b', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 980, padding: '0 14px', height: 40 }}>
-                          <input
-                            type="text"
-                            value={slugInput}
-                            onChange={(e) => {
-                              setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-                              setSlugResult(null);
-                            }}
-                            aria-label="Адрес вашего Mini App"
-                            style={{ border: 0, background: 'transparent', color: '#ffffff', fontSize: 13.5, fontWeight: 600, outline: 'none', width: '100%' }}
-                          />
-                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#8b8488' }}>.drendor.com</span>
-                        </div>
-                        <button type="submit" disabled={slugChecking} className="aw-btn aw-btn-primary aw-btn-sm">
-                          {slugChecking ? '...' : 'Проверить'}
-                        </button>
-                      </form>
-                      {slugResult && (
-                        <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, color: slugResult.available ? '#22c55e' : '#ff385c' }}>
-                          {slugResult.available ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-                          {slugResult.full_domain} — {slugResult.available ? 'свободен для подключения' : 'уже занят'}
-                        </div>
-                      )}
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.10)', paddingTop: 16 }}>
-                      <span className="aw-mono-tag" style={{ color: '#9b9498' }}>HTTPS И ЗАГРУЗКА СВОЕГО HTML</span>
-                      <Link to={`/miniapps?template=${activeMiniApp.id}`} className="aw-btn aw-btn-primary aw-btn-sm">
-                        <span>Открыть {activeMiniApp.label}</span>
-                        <ArrowUpRight size={15} />
-                      </Link>
-                    </div>
-                  </div>
-                )}
-
-                {/* Chapter 04: Interactive 4-Gateway Payment Terminal */}
-                {activeChapter === 3 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 18 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                      <div>
-                        <div className="aw-mono-tag aw-crimson">ПРЯМЫЕ ПЛАТЕЖИ · 0% КОМИССИИ</div>
-                        <div style={{ fontSize: 18, fontWeight: 600, marginTop: 4 }}>
-                          Расчёт суммы по способам оплаты
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        {[299, 490, 990].map((val) => (
-                          <button
-                            key={val}
-                            type="button"
-                            onClick={() => setPayDemoRub(val)}
-                            className="tabular-nums"
-                            style={{
-                              height: 34,
-                              padding: '0 12px',
-                              borderRadius: 980,
-                              border: payDemoRub === val ? '1px solid #e11d48' : '1px solid rgba(255,255,255,0.14)',
-                              background: payDemoRub === val ? '#e11d48' : '#171417',
-                              color: '#ffffff',
-                              fontSize: 12.5,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {val} ₽
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-                      {[
-                        { name: 'Telegram Stars', val: `${Math.round(payDemoRub / 2)} ★`, sub: 'Оплата прямо внутри чата' },
-                        { name: 'CryptoBot', val: `${(payDemoRub / 92).toFixed(2)} USDT`, sub: 'USDT, TON и Bitcoin' },
-                        { name: 'xRocket Pay', val: `${(payDemoRub / 480).toFixed(2)} TON`, sub: 'Зачисление на ваш кошелёк' },
-                        { name: 'СБП и карты РФ', val: `${payDemoRub} ₽`, sub: 'QR-код любого банка' },
-                      ].map((row) => (
-                        <div key={row.name} style={{ padding: 14, borderRadius: 14, background: '#171417', border: '1px solid rgba(255,255,255,0.09)' }}>
-                          <div style={{ fontSize: 12, color: '#9b9498', marginBottom: 4 }}>{row.name}</div>
-                          <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: '#f5f2ef' }}>
-                            {row.val}
-                          </div>
-                          <div style={{ fontSize: 11.5, color: '#7c7579', marginTop: 4 }}>{row.sub}</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.10)', paddingTop: 16 }}>
-                      <span className="aw-mono-tag" style={{ color: '#22c55e' }}>100% ВЫРУЧКИ НА ВАШ СЧЁТ</span>
-                      <Link to="/plans" className="aw-btn aw-btn-primary aw-btn-sm">
-                        <span>Подключить оплату</span>
-                        <ArrowUpRight size={15} />
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
+                  ))}
+                </div>
+              </article>
             </div>
           </div>
         </section>
 
         {/* =====================================================================
-            SCREEN 5 — 3D RUBY MONOLITH + 7-DAY HOSTING & COMPARISON (#080708)
+            SCREEN 4 — CLOUD HOSTING 24/7 (Live Runtime Visual Instead of Crystal!)
            ===================================================================== */}
-        <section className="aw-obsidian-band">
+        <section className="aw-section-band">
           <div className="aw-wrap">
             <div className="aw-pinned-grid" style={{ alignItems: 'center' }}>
-              {/* Left Monumental 3D Obsidian-Ruby Sculpture */}
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                <img
-                  ref={monolithRef}
-                  src="/images/awwwards/crimson-monolith.webp"
-                  alt="Кристальный модуль облачного хостинга Drendor"
-                  style={{
-                    width: 'min(100%, 460px)',
-                    height: 'auto',
-                    display: 'block',
-                  }}
-                />
+              {/* Left: Live Cloud Runtime Telemetry Card (Replaces Crystal!) */}
+              <div className="aw-runtime-panel">
+                <div className="aw-runtime-top">
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                    <span className="aw-runtime-badge-ico">
+                      <Server size={18} color="#ffffff" />
+                    </span>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700 }}>Drendor Cloud Runtime</div>
+                      <div style={{ fontSize: 12.5, color: 'var(--label-2)' }}>Изолированный Go-кластер · HTTPS</div>
+                    </div>
+                  </div>
+                  <span className="aw-runtime-live">
+                    <span className="aw-hero-demo-dot" />
+                    Онлайн
+                  </span>
+                </div>
+
+                <div className="aw-runtime-metrics">
+                  <div className="aw-runtime-stat">
+                    <Zap size={16} color="var(--accent)" />
+                    <div className="aw-runtime-num tabular-nums">12 мс</div>
+                    <div className="aw-runtime-lbl">Средний ответ бота</div>
+                  </div>
+                  <div className="aw-runtime-stat">
+                    <ShieldCheck size={16} color="var(--green)" />
+                    <div className="aw-runtime-num tabular-nums">99.9%</div>
+                    <div className="aw-runtime-lbl">Аптайм 24/7</div>
+                  </div>
+                  <div className="aw-runtime-stat">
+                    <Cpu size={16} color="var(--accent)" />
+                    <div className="aw-runtime-num tabular-nums">0 сек</div>
+                    <div className="aw-runtime-lbl">Простой при правках</div>
+                  </div>
+                </div>
+
+                {/* Live Activity Rows */}
+                <div className="aw-runtime-log">
+                  {[
+                    { bot: '@pulse_shop_bot', event: 'Выдан ключ после оплаты Stars', time: '11 мс' },
+                    { bot: 'pulse.drendor.com', event: 'Загрузка Mini App · Cloudflare Edge', time: '9 мс' },
+                    { bot: '@support_desk_bot', event: 'Новый тикет #418 сохранён в БД', time: '13 мс' },
+                  ].map((item) => (
+                    <div key={item.bot + item.time} className="aw-runtime-row">
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{item.bot}</div>
+                        <div style={{ fontSize: 12, color: 'var(--label-2)' }}>{item.event}</div>
+                      </div>
+                      <span className="aw-runtime-ping tabular-nums">{item.time}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              {/* Right Hosting Philosophy + Speed Metrics */}
+              {/* Right: Hosting Copy & Speed Proof */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
                 <div>
                   <h2 className="aw-h2" style={{ marginBottom: 14 }}>
@@ -781,52 +586,19 @@ export const HomePage: React.FC = () => {
                     <br />
                     Затем бот остаётся онлайн.
                   </h2>
-                  <p style={{ margin: 0, fontSize: 16, lineHeight: 1.56, color: '#a39ba0' }}>
-                    Запустите бота на компактном Go-ядре в облаке — без аренды VPS, Docker и настройки SSL. Первая неделя полностью бесплатна, а после теста бот продолжает работать 24/7 и не теряет ни одной заявки.
+                  <p style={{ margin: 0, fontSize: 16, lineHeight: 1.58, color: 'var(--label-2)' }}>
+                    Запустите бота на быстром Go-ядре в облаке — без аренды VPS, Docker и настройки SSL. Первую неделю вы пользуетесь всеми функциями бесплатно, а дальше бот продолжает отвечать клиентам 24/7 и не теряет заявки.
                   </p>
                 </div>
 
-                {/* Clear Speed & Latency Proof Box */}
-                <div className="aw-card-dark" style={{ padding: 24 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
-                    <div style={{ fontWeight: 700, fontSize: 16, color: '#f5f2ef' }}>
-                      Мгновенный отклик ботов и Mini Apps
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14 }}>
-                    {[
-                      { val: '12 мс', label: 'Ответ бота на кнопку', sub: 'Без задержек и холодного старта' },
-                      { val: '99.9%', label: 'Аптайм 24/7', sub: 'Работает в изолированном контейнере' },
-                      { val: '0 сек', label: 'Применение правок', sub: 'Сценарий обновляется на лету' },
-                    ].map((s) => (
-                      <div
-                        key={s.label}
-                        style={{
-                          padding: '16px 14px',
-                          borderRadius: 14,
-                          background: 'rgba(255, 255, 255, 0.03)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                        }}
-                      >
-                        <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 700, color: '#ff385c', marginBottom: 6 }}>
-                          {s.val}
-                        </div>
-                        <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f5f2ef', marginBottom: 3 }}>
-                          {s.label}
-                        </div>
-                        <div style={{ fontSize: 12, color: '#8f888c', lineHeight: 1.4 }}>
-                          {s.sub}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                  <Link to={user ? '/panel' : '/login'} className="aw-btn aw-btn-primary">
+                    <span>Запустить бесплатно</span>
+                    <ArrowUpRight size={16} />
+                  </Link>
                   <button
                     type="button"
-                    className="aw-btn aw-btn-outline aw-btn-sm"
+                    className="aw-btn aw-btn-outline"
                     onClick={() =>
                       setRicModal({
                         eyebrow: 'Инфраструктура Drendor',
@@ -853,142 +625,96 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SCREEN 6 — READY TEMPLATES EDITORIAL INDEX (DARK OBSIDIAN, #presets)
+            SCREEN 5 — REDESIGNED TEMPLATES CATALOG (Clean Interactive Shelf, #presets)
            ===================================================================== */}
-        <section id="presets" className="aw-obsidian-band">
+        <section id="presets" className="aw-section-band aw-section-alt">
           <div className="aw-wrap">
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 34 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 28 }}>
               <div>
-                <h2 className="aw-h2" style={{ color: '#f5f2ef' }}>
+                <h2 className="aw-h2" style={{ marginBottom: 8 }}>
                   18 шаблонов для старта.
                 </h2>
-              </div>
-
-              <div className="aw-pill-group">
-                {(
-                  [
-                    ['all', 'Все'],
-                    ['hits', 'Популярные'],
-                    ['shops', 'Продажи'],
-                    ['channels', 'Каналы'],
-                    ['funnels', 'Воронки'],
-                    ['services', 'ИИ и сервисы'],
-                  ] as Array<[PresetFilterId, string]>
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="aw-pill-btn"
-                    aria-pressed={presetFilter === id}
-                    onClick={() => {
-                      setPresetFilter(id);
-                      setShowAllPresets(false);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <p style={{ margin: 0, fontSize: 15, color: 'var(--label-2)' }}>
+                  Выберите готовый сценарий — каждый можно изменить в визуальном редакторе за пару минут.
+                </p>
               </div>
             </div>
 
-            <div className="apple-grid-3" style={{ gap: 20 }}>
+            {/* Clean Underline Category Tabs (Replaces Heavy Pill Bar) */}
+            <div className="aw-cat-tabs" role="tablist" aria-label="Категории шаблонов">
+              {(
+                [
+                  ['all', 'Все'],
+                  ['hits', 'Популярные'],
+                  ['shops', 'Продажи'],
+                  ['channels', 'Каналы'],
+                  ['funnels', 'Воронки'],
+                  ['services', 'ИИ и сервисы'],
+                ] as Array<[PresetFilterId, string]>
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={presetFilter === id}
+                  className={`aw-cat-tab ${presetFilter === id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setPresetFilter(id);
+                    setShowAllPresets(false);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Clean 2-Column Editorial List Grid */}
+            <div className="aw-preset-grid">
               {visiblePresets.map((preset) => {
                 const iconName = PRESET_ICON_MAP[preset.id] || 'ui-modules';
                 const cleanName = stripPresetSlop(preset.name);
                 const cleanDesc = stripPresetSlop(preset.description);
                 return (
-                  <article
-                    key={preset.id}
-                    className="aw-card-dark"
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: 22,
-                      padding: 26,
-                      borderRadius: 22,
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-                        <span
-                          style={{
-                            width: 42,
-                            height: 42,
-                            borderRadius: 12,
-                            background: 'rgba(225, 29, 72, 0.16)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <KubaiIcon name={iconName} size={20} color="#ff4769" />
-                        </span>
-                        <h3 style={{ fontFamily: 'var(--font)', fontSize: 17, fontWeight: 700, margin: 0, lineHeight: 1.25, letterSpacing: '-0.015em', color: '#f5f2ef' }}>
-                          {cleanName}
-                        </h3>
-                      </div>
-
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: 14,
-                          lineHeight: 1.52,
-                          color: '#a39ba0',
-                          display: '-webkit-box',
-                          WebkitLineClamp: 3,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        {cleanDesc}
-                      </p>
+                  <article key={preset.id} className="aw-preset-item">
+                    <div className="aw-preset-ico">
+                      <KubaiIcon name={iconName} size={20} color="var(--accent)" />
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 14, borderTop: '1px solid rgba(255, 255, 255, 0.09)' }}>
-                      <Link
-                        to={`/studio/demo?preset=${encodeURIComponent(preset.id)}`}
-                        style={{ fontSize: 14, fontWeight: 600, color: '#ff4769', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                      >
-                        <span>Открыть шаблон</span>
-                        <ArrowUpRight size={15} />
-                      </Link>
-                      <button
-                        type="button"
-                        aria-label={`Подробнее о шаблоне ${cleanName}`}
-                        onClick={() =>
-                          setRicModal({
-                            eyebrow: 'Шаблон',
-                            title: cleanName,
-                            lead: cleanDesc,
-                            body: preset.monetize_hint || 'Готовый сценарий с продуманными шагами, приёмом оплат и круглосуточным облачным хостингом.',
-                            bullets: [
-                              'Подключение к вашему боту из BotFather занимает меньше минуты',
-                              'Поддержка оплаты через Telegram Stars, CryptoBot, xRocket и СБП',
-                              '7 дней тарифа Pro включены сразу после регистрации',
-                            ],
-                            ctaLabel: 'Запустить шаблон',
-                            ctaTo: user ? `/panel?preset=${encodeURIComponent(preset.id)}` : `/login?preset=${encodeURIComponent(preset.id)}`,
-                            secondaryLabel: 'Смотреть в студии',
-                            secondaryTo: `/studio/demo?preset=${encodeURIComponent(preset.id)}`,
-                          })
-                        }
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: '50%',
-                          border: '1px solid rgba(255, 255, 255, 0.16)',
-                          background: 'transparent',
-                          color: '#f5f2ef',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Plus size={15} />
-                      </button>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <h3 className="aw-preset-title">{cleanName}</h3>
+                      <p className="aw-preset-desc">{cleanDesc}</p>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 12 }}>
+                        <Link
+                          to={`/studio/demo?preset=${encodeURIComponent(preset.id)}`}
+                          className="aw-preset-link"
+                        >
+                          <span>Открыть в студии</span>
+                          <ArrowUpRight size={14} />
+                        </Link>
+                        <button
+                          type="button"
+                          className="aw-preset-more"
+                          onClick={() =>
+                            setRicModal({
+                              eyebrow: 'Шаблон',
+                              title: cleanName,
+                              lead: cleanDesc,
+                              body: preset.monetize_hint || 'Готовый сценарий с продуманными шагами, приёмом оплат и круглосуточным облачным хостингом.',
+                              bullets: [
+                                'Подключение к вашему боту из BotFather занимает меньше минуты',
+                                'Поддержка оплаты через Telegram Stars, CryptoBot, xRocket и СБП',
+                                '7 дней тарифа Pro включены сразу после регистрации',
+                              ],
+                              ctaLabel: 'Запустить шаблон',
+                              ctaTo: user ? `/panel?preset=${encodeURIComponent(preset.id)}` : `/login?preset=${encodeURIComponent(preset.id)}`,
+                              secondaryLabel: 'Смотреть в студии',
+                              secondaryTo: `/studio/demo?preset=${encodeURIComponent(preset.id)}`,
+                            })
+                          }
+                        >
+                          Подробнее
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
@@ -996,7 +722,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             {filteredPresets.length > 6 && (
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 30, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 32, flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => setShowAllPresets((v) => !v)} className="aw-btn aw-btn-outline aw-btn-sm">
                   {showAllPresets ? 'Свернуть каталог' : `Показать все ${filteredPresets.length} шаблонов`}
                 </button>
@@ -1010,11 +736,11 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SCREEN 7 — ARCHITECTURAL PRICING MATRIX (#pricing, #080708)
+            SCREEN 6 — PRICING MATRIX (#pricing, Dual Light/Dark Theme)
            ===================================================================== */}
-        <section id="pricing" className="aw-obsidian-band">
+        <section id="pricing" className="aw-section-band">
           <div className="aw-wrap">
-            <div style={{ textAlign: 'center', marginBottom: 42 }}>
+            <div style={{ textAlign: 'center', marginBottom: 44 }}>
               <h2 className="aw-h2" style={{ marginBottom: 22 }}>Понятные условия без комиссий.</h2>
 
               <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -1040,55 +766,28 @@ export const HomePage: React.FC = () => {
                 return (
                   <div
                     key={plan.id}
-                    className="aw-card-dark"
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: 20,
-                      border: plan.highlight ? '1.5px solid #ff385c' : '1px solid rgba(255, 255, 255, 0.10)',
-                      boxShadow: plan.highlight
-                        ? '0 24px 60px rgba(225, 29, 72, 0.34), 0 0 0 1px rgba(255, 56, 92, 0.35)'
-                        : undefined,
-                      transform: plan.highlight ? 'translateY(-6px)' : undefined,
-                      background: plan.highlight
-                        ? 'linear-gradient(180deg, rgba(225, 29, 72, 0.28) 0%, #190c11 52%, #110e10 100%)'
-                        : '#131113',
-                    }}
+                    className={`aw-price-card ${plan.highlight ? 'is-featured' : ''}`}
                   >
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                        <span
-                          style={
-                            plan.highlight
-                              ? {
-                                  fontSize: 11.5,
-                                  fontWeight: 700,
-                                  color: '#ffffff',
-                                  background: '#e11d48',
-                                  padding: '4px 11px',
-                                  borderRadius: 980,
-                                }
-                              : { fontSize: 12.5, fontWeight: 600, color: '#8f888c' }
-                          }
-                        >
+                        <span className={plan.highlight ? 'aw-price-badge-hot' : 'aw-price-badge'}>
                           {plan.badge}
                         </span>
                       </div>
-                      <h3 className="aw-h3" style={{ color: '#f5f2ef', marginBottom: 10 }}>
+                      <h3 className="aw-h3" style={{ marginBottom: 10 }}>
                         {plan.name}
                       </h3>
                       <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 700, marginBottom: 10 }}>
                         {eff === 0 ? '0 ₽' : `${eff} ₽`}
-                        <span style={{ fontSize: 13.5, fontWeight: 400, color: '#8b8488' }}>/мес</span>
+                        <span style={{ fontSize: 13.5, fontWeight: 400, color: 'var(--label-2)' }}>/мес</span>
                       </div>
-                      <p style={{ margin: '0 0 18px', fontSize: 13.5, color: '#9b9498', lineHeight: 1.5 }}>
+                      <p style={{ margin: '0 0 18px', fontSize: 13.5, color: 'var(--label-2)', lineHeight: 1.5 }}>
                         {plan.desc}
                       </p>
-                      <ul style={{ listStyle: 'none', padding: '16px 0 0', margin: 0, borderTop: '1px solid rgba(255,255,255,0.09)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <ul className="aw-price-list">
                         {plan.specs.map((sp) => (
-                          <li key={sp} style={{ display: 'flex', gap: 8, fontSize: 13.5, color: '#e6e0e3' }}>
-                            <Check size={15} color={plan.highlight ? '#ff4769' : '#22c55e'} style={{ flexShrink: 0, marginTop: 3 }} />
+                          <li key={sp}>
+                            <Check size={15} color={plan.highlight ? '#ff385c' : 'var(--green)'} style={{ flexShrink: 0, marginTop: 3 }} />
                             <span>{sp}</span>
                           </li>
                         ))}
@@ -1112,7 +811,7 @@ export const HomePage: React.FC = () => {
 
       <SoarFooter />
 
-      {/* Authentic ric-modal Detail Sheet */}
+      {/* Detail Modal */}
       {ricModal && (
         <div
           className="apple-modal"
@@ -1135,9 +834,6 @@ export const HomePage: React.FC = () => {
               </button>
             </div>
             <div style={{ padding: 'clamp(34px, 5vw, 52px)' }}>
-              <div className="aw-mono-tag aw-crimson" style={{ marginBottom: 10 }}>
-                {ricModal.eyebrow}
-              </div>
               <h2 className="aw-h2" style={{ marginBottom: 16 }}>
                 {ricModal.title}
               </h2>

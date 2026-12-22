@@ -665,7 +665,7 @@ export const QrCodeSvg: React.FC<{
             fill="#0d0b0d"
           />
           <image
-            href="/brand/d-vector-color.svg"
+            href="/brand/dr-vector-color.svg"
             x={logoModules * 0.14}
             y={logoModules * 0.14}
             width={logoModules * 0.72}
