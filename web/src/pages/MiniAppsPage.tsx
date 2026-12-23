@@ -26,7 +26,7 @@ import {
   MiniAppTemplateId,
   SubdomainCheckResponse,
 } from '../api/types';
-import { KubaiIcon, KubaiIconName } from '../components/KubaiIcon';
+import { KubaiIcon } from '../components/KubaiIcon';
 import {
   buildAppleMiniAppHtml,
   BUILTIN_ARCHETYPE_IDS,
@@ -592,39 +592,30 @@ export const MiniAppsPage: React.FC = () => {
             minHeight: 0,
           }}
         >
-          {/* 3 Clean Refractive Tabs */}
-          <div
-            style={{
-              padding: 10,
-              borderBottom: '0.5px solid var(--separator)',
-              flexShrink: 0,
-            }}
-          >
-            <div className="apple-segmented" style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
-              {(
-                [
-                  { id: 'design' as const, label: 'Дизайн', icon: 'ui-modules' as KubaiIconName },
-                  { id: 'ai' as const, label: 'ИИ-Вёрстка', icon: 'ui-copilot' as KubaiIconName },
-                  { id: 'domain' as const, label: 'Домен', icon: 'ui-miniapp' as KubaiIconName },
-                ] as const
-              ).map((t) => {
-                const active = rightTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className="apple-segmented-btn"
-                    aria-pressed={active}
-                    onClick={() => setRightTab(t.id)}
-                    style={{ minHeight: 34, padding: '0 8px', fontSize: 12 }}
-                  >
-                    <KubaiIcon name={t.icon} size={14} />
-                    <span>{t.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* Clean Underline Sidebar Tabs */}
+          <nav className="adm-tabs adm-tabs--sidebar" role="tablist" aria-label="Настройки Mini App">
+            {(
+              [
+                { id: 'design' as const, label: 'Дизайн' },
+                { id: 'ai' as const, label: 'ИИ-Вёрстка' },
+                { id: 'domain' as const, label: 'Домен' },
+              ] as const
+            ).map((t) => {
+              const active = rightTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`adm-tab ${active ? 'is-active' : ''}`}
+                  onClick={() => setRightTab(t.id)}
+                >
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
           {/* TAB 1: VISUAL DESIGN BUILDER */}
           {rightTab === 'design' && (

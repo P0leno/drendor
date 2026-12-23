@@ -18,7 +18,6 @@ import {
   Send,
   Sparkles,
   Trash2,
-  Users,
   Wand2,
   X,
   Zap,
@@ -35,7 +34,7 @@ import {
   Preset,
 } from '../api/types';
 import { AIGeneratorModal } from '../components/AIGeneratorModal';
-import { KubaiIcon, KubaiIconName } from '../components/KubaiIcon';
+import { KubaiIcon } from '../components/KubaiIcon';
 import { TopBar } from '../components/Layout';
 import {
   BotChannelModerationTab,
@@ -404,32 +403,21 @@ export const PanelPage: React.FC = () => {
     <div>
       <TopBar variant="solid" />
 
-      <main className="page-wrap" style={{ paddingTop: 24 }}>
-        {/* Clean Decluttered Top Header */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h1 className="display-md">Панель ботов</h1>
-            <span className="badge-pill badge-crimson">
-              {(user?.plan || 'free').toUpperCase()}
-            </span>
+      <main className="page-wrap adm-main">
+        {/* Compact Linear-style Workspace Header */}
+        <header className="adm-header">
+          <div className="adm-header-title">
+            <h1>Панель ботов</h1>
+            <span className="adm-mono-tag">{(user?.plan || 'free').toUpperCase()}</span>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="adm-header-actions">
             <button
               type="button"
               onClick={() => setAiModalOpen(true)}
-              className="btn-pill btn-soft btn-pill-sm"
+              className="adm-btn"
             >
-              <KubaiIcon name="ui-copilot" size={15} />
+              <KubaiIcon name="ui-copilot" size={14} />
               <span>ИИ-Архитектор</span>
             </button>
             <button
@@ -438,93 +426,83 @@ export const PanelPage: React.FC = () => {
                 setCreateStep(1);
                 setCreateOpen(true);
               }}
-              className="btn-pill btn-crimson btn-pill-sm"
+              className="adm-btn adm-btn--primary"
             >
-              <Plus size={16} />
+              <Plus size={15} />
               <span>Создать бота</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* KPI Bar (Operate mode: clean Onest tabular-nums) */}
-        <div className="apple-grid-4" style={{ marginBottom: 24 }}>
-          <div className="apple-card" style={{ padding: 18 }}>
-            <div className="t-caption" style={{ color: 'var(--label-3)' }}>Ботов в работе</div>
-            <div className="operate-kpi-val tabular-nums">{bots.length}</div>
-            <div className="t-caption" style={{ color: 'var(--green)', marginTop: 4 }}>
+        {/* Single 4-Column Hairline KPI Strip */}
+        <section className="adm-kpi-strip" aria-label="Сводка аккаунта">
+          <div className="adm-kpi-cell">
+            <span className="adm-kpi-label">Боты</span>
+            <strong className="adm-kpi-val tabular-nums">{bots.length}</strong>
+            <span className="adm-kpi-sub" style={{ color: 'var(--green)' }}>
               Обновление без перезапуска
-            </div>
+            </span>
           </div>
 
-          <div className="apple-card" style={{ padding: 18 }}>
-            <div className="t-caption" style={{ color: 'var(--label-3)' }}>CRM Аудитория</div>
-            <div className="operate-kpi-val tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Users size={19} color="var(--accent)" />
+          <div className="adm-kpi-cell">
+            <span className="adm-kpi-label">Аудитория</span>
+            <strong className="adm-kpi-val tabular-nums">
               {Math.max(totalAudience, crmUsers.length).toLocaleString('ru-RU')}
-            </div>
-            <div className="t-caption" style={{ color: 'var(--label-3)', marginTop: 4 }}>
-              Теги, баллы, рефералы
-            </div>
+            </strong>
+            <span className="adm-kpi-sub">Теги, баллы, рефералы</span>
           </div>
 
-          <div className="apple-card" style={{ padding: 18 }}>
-            <div className="t-caption" style={{ color: 'var(--label-3)' }}>Кошелёк Stars / RUB</div>
-            <div className="operate-kpi-val tabular-nums" style={{ fontSize: '1.45rem' }}>
-              {(user?.balance_stars ?? 0).toLocaleString('ru-RU')} Stars{' '}
-              <span className="t-footnote" style={{ color: 'var(--label-2)', fontWeight: 600 }}>
-                · {(user?.balance_rub ?? 0).toLocaleString('ru-RU')} ₽
-              </span>
-            </div>
-            <Link to="/plans" className="t-caption" style={{ color: 'var(--accent-text)', fontWeight: 600, display: 'inline-block', marginTop: 4 }}>
-              Тарифы и пополнение
-            </Link>
+          <div className="adm-kpi-cell">
+            <span className="adm-kpi-label">Баланс</span>
+            <strong className="adm-kpi-val tabular-nums">
+              {(user?.balance_stars ?? 0).toLocaleString('ru-RU')} Stars
+            </strong>
+            <span className="adm-kpi-sub tabular-nums">
+              {(user?.balance_rub ?? 0).toLocaleString('ru-RU')} ₽ ·{' '}
+              <Link to="/plans" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
+                Пополнить
+              </Link>
+            </span>
           </div>
 
-          <div className="apple-card" style={{ padding: 18 }}>
-            <div className="t-caption" style={{ color: 'var(--label-3)' }}>Mini Apps *.drendor.com</div>
-            <div className="operate-kpi-val" style={{ fontSize: '1.45rem' }}>SSL Облако</div>
-            <Link to="/miniapps" className="t-caption" style={{ color: 'var(--accent-text)', fontWeight: 600, display: 'inline-block', marginTop: 4 }}>
-              Открыть Mini App Studio
-            </Link>
+          <div className="adm-kpi-cell">
+            <span className="adm-kpi-label">Mini Apps</span>
+            <strong className="adm-kpi-val">*.drendor.com</strong>
+            <span className="adm-kpi-sub">
+              <Link to="/miniapps" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
+                Открыть Mini App Studio
+              </Link>
+            </span>
           </div>
-        </div>
+        </section>
 
-        {/* BOT SELECTOR PILLS */}
+        {/* BOT SELECTOR */}
         {loadingBots ? (
-          <div className="soar-card" style={{ padding: 36, textAlign: 'center', color: 'var(--ink-muted)' }}>
-            Загружаем ваших ботов...
+          <div className="adm-panel">
+            <div className="adm-empty">Загрузка ботов...</div>
           </div>
         ) : bots.length === 0 ? (
-          <div className="soar-card" style={{ padding: 40, textAlign: 'center' }}>
-            <Bot size={36} color="#e11d48" style={{ marginBottom: 10 }} />
-            <h3 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 800 }}>
-              Подключи первого бота за 15 секунд
+          <div className="adm-panel" style={{ padding: 40, textAlign: 'center' }}>
+            <Bot size={32} color="var(--accent)" style={{ marginBottom: 10 }} />
+            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700 }}>
+              Подключите первого бота
             </h3>
-            <p style={{ margin: '0 0 20px', color: 'var(--ink-secondary)', fontSize: 14.5 }}>
-              Вставь токен из @BotFather или сгенерируй готового бота через ИИ-Архитектора!
+            <p style={{ margin: '0 0 20px', color: 'var(--label-2)', fontSize: 14 }}>
+              Вставьте токен из @BotFather или соберите сценарий через ИИ-Архитектор.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setCreateOpen(true)} className="btn-pill btn-crimson">
-                <Plus size={16} /> Вставить токен @BotFather
+              <button type="button" onClick={() => setCreateOpen(true)} className="adm-btn adm-btn--primary">
+                <Plus size={15} /> Вставить токен @BotFather
               </button>
-              <button type="button" onClick={() => setAiModalOpen(true)} className="btn-pill btn-soft">
-                <Wand2 size={16} /> Протестировать ИИ-Архитектор
+              <button type="button" onClick={() => setAiModalOpen(true)} className="adm-btn">
+                <Wand2 size={15} /> Собрать с ИИ
               </button>
             </div>
           </div>
         ) : (
           <>
-            {/* Clean Single-Row Bot Switcher Bar */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                overflowX: 'auto',
-                paddingBottom: 8,
-                marginBottom: 14,
-              }}
-            >
+            {/* Compact Bot Switcher Strip */}
+            <div className="pnl-bot-bar">
               {bots.map((b) => {
                 const selected = selectedBot?.id === b.id;
                 return (
@@ -532,203 +510,173 @@ export const PanelPage: React.FC = () => {
                     key={b.id}
                     type="button"
                     onClick={() => setSelectedBotId(b.id)}
-                    className={`btn-pill ${selected ? 'btn-soft' : 'btn-glass'} btn-pill-sm`}
-                    style={{
-                      minHeight: 40,
-                      padding: '0 14px',
-                      whiteSpace: 'nowrap',
-                      fontSize: 13.5,
-                      fontWeight: selected ? 750 : 600,
-                    }}
+                    className={`adm-btn adm-btn--sm ${selected ? 'pnl-bot-pill--active' : ''}`}
                   >
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        background: b.is_running ? '#10b981' : '#f59e0b',
-                        flexShrink: 0,
-                      }}
-                    />
+                    <span className={`adm-dot ${b.is_running ? 'is-green' : 'is-amber'}`} />
                     <span>@{b.username}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* SELECTED BOT CLEAN 1-LINE TAB WORKSPACE */}
+            {/* Clean Underline Workspace Tabs */}
             {selectedBot && (
-              <div className="soar-card" style={{ padding: 22 }}>
-                {/* Clean Apple Segmented Workspace Tab Bar */}
-                <div
-                  style={{
-                    paddingBottom: 16,
-                    marginBottom: 20,
-                    borderBottom: '0.5px solid var(--separator)',
-                  }}
-                >
-                  <div className="apple-segmented" role="group" aria-label="Разделы управления ботом">
-                    {([
-                      { id: 'overview' as WorkspaceTab, label: 'Обзор', icon: 'ui-modules' as KubaiIconName },
-                      { id: 'crm' as WorkspaceTab, label: 'Юзеры', icon: 'ui-users' as KubaiIconName, count: crmUsers.length },
-                      { id: 'db' as WorkspaceTab, label: 'База данных', icon: 'ui-database' as KubaiIconName },
-                      { id: 'channel' as WorkspaceTab, label: 'Канал', icon: 'ui-channel' as KubaiIconName },
-                      { id: 'broadcast' as WorkspaceTab, label: 'Рассылки', icon: 'ui-broadcast' as KubaiIconName },
-                      { id: 'triggers' as WorkspaceTab, label: 'Триггеры', icon: 'ui-triggers' as KubaiIconName, count: triggers.length },
-                      { id: 'anon' as WorkspaceTab, label: 'Анонимки', icon: 'mod-anon_hub' as KubaiIconName, count: anonMessages.length },
-                    ]).map((tab) => {
-                      const active = activeTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          className="apple-segmented-btn"
-                          aria-pressed={active}
-                          onClick={() => setActiveTab(tab.id)}
-                        >
-                          <KubaiIcon name={tab.icon} size={15} />
-                          <span>{tab.label}</span>
-                          {tab.count !== undefined && tab.count > 0 && (
-                            <span className="badge-pill badge-neutral tabular-nums" style={{ padding: '1px 6px' }}>
-                              {tab.count}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* TAB 1: OVERVIEW & STUDIO LAUNCHPAD */}
-                {activeTab === 'overview' && (() => {
-                  const trial = computeTrialProgress(selectedBot);
-                  const refLink = `https://t.me/${selectedBot.username}?start=ref_${user?.tg_id || 6252527489}`;
-                  return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 14,
-                        }}
+              <>
+                <nav className="adm-tabs" role="tablist" aria-label="Разделы управления ботом">
+                  {([
+                    { id: 'overview' as WorkspaceTab, label: 'Обзор' },
+                    { id: 'crm' as WorkspaceTab, label: 'Пользователи', count: crmUsers.length },
+                    { id: 'db' as WorkspaceTab, label: 'База данных' },
+                    { id: 'channel' as WorkspaceTab, label: 'Канал' },
+                    { id: 'broadcast' as WorkspaceTab, label: 'Рассылки' },
+                    { id: 'triggers' as WorkspaceTab, label: 'Триггеры', count: triggers.length },
+                    { id: 'anon' as WorkspaceTab, label: 'Анонимки', count: anonMessages.length },
+                  ]).map((tab) => {
+                    const active = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`adm-tab ${active ? 'is-active' : ''}`}
+                        onClick={() => setActiveTab(tab.id)}
                       >
-                        <div>
-                          <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 850 }}>
-                            {selectedBot.name} ·{' '}
-                            <a
-                              href={`https://t.me/${selectedBot.username}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: 'var(--accent-text)' }}
+                        <span>{tab.label}</span>
+                        {tab.count !== undefined && tab.count > 0 && (
+                          <span className="adm-tab-count tabular-nums">{tab.count}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                <div className="adm-panel" style={{ padding: activeTab === 'overview' ? 0 : 24 }}>
+                  {/* TAB 1: OVERVIEW & STUDIO LAUNCHPAD (Flat hairline rows, zero nested cards) */}
+                  {activeTab === 'overview' && (() => {
+                    const trial = computeTrialProgress(selectedBot);
+                    const refLink = `https://t.me/${selectedBot.username}?start=ref_${user?.tg_id || 6252527489}`;
+                    return (
+                      <div className="adm-rows">
+                        {/* Row 1: Bot Identity & Primary Actions */}
+                        <div className="adm-panel-head" style={{ borderBottom: 0 }}>
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                              <h2 style={{ fontSize: 17 }}>{selectedBot.name}</h2>
+                              <a
+                                href={`https://t.me/${selectedBot.username}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="adm-bot-handle"
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600 }}
+                              >
+                                @{selectedBot.username} <ExternalLink size={13} />
+                              </a>
+                            </div>
+                            <p className="tabular-nums" style={{ marginTop: 4 }}>
+                              {selectedBot.is_running ? `Активен (${selectedBot.mode})` : 'Остановлен'} · Пользователей: {Math.max(selectedBot.end_users_count, crmUsers.length)} · Доход: {selectedBot.revenue_stars} Stars
+                            </p>
+                          </div>
+
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/studio/${encodeURIComponent(selectedBot.id)}`)}
+                              className="adm-btn adm-btn--primary"
                             >
-                              @{selectedBot.username} <ExternalLink size={15} />
-                            </a>
-                          </h2>
-                          <div style={{ fontSize: 13.5, color: 'var(--label-2)' }}>
-                            Статус: <strong>{selectedBot.is_running ? `Активен (${selectedBot.mode})` : 'Остановлен'}</strong> · Юзеров: <strong className="tabular-nums">{Math.max(selectedBot.end_users_count, crmUsers.length)}</strong> · Заработано: <strong className="tabular-nums">{selectedBot.revenue_stars} Stars</strong>
+                              <Blocks size={15} />
+                              <span>Открыть конструктор</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setAiModalOpen(true)}
+                              className="adm-btn"
+                            >
+                              <KubaiIcon name="ui-copilot" size={14} />
+                              <span>Собрать с ИИ</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const res = await api.syncBotCommands(selectedBot.id);
+                                  pushToast(
+                                    res.note ||
+                                      `Меню /команд синхронизировано (${res.commands.length})`
+                                  );
+                                } catch (err: any) {
+                                  pushToast(err?.message || 'Ошибка синхронизации команд', 'error');
+                                }
+                              }}
+                              className="adm-btn"
+                              title="Автоматически прописать /команды бота в меню Telegram без @BotFather"
+                            >
+                              <Sparkles size={14} />
+                              <span>Меню /команд</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleBot(selectedBot)}
+                              className="adm-btn"
+                            >
+                              {selectedBot.is_running ? <Pause size={14} /> : <Play size={14} />}
+                              <span>{selectedBot.is_running ? 'Пауза' : 'Запустить'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBot(selectedBot)}
+                              className="adm-btn"
+                              style={{ padding: '0 10px', color: 'var(--accent-text)' }}
+                              aria-label="Удалить бота"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/studio/${encodeURIComponent(selectedBot.id)}`)}
-                            className="btn-pill btn-crimson"
-                          >
-                            <Blocks size={16} /> Открыть Конструктор кубиков →
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAiModalOpen(true)}
-                            className="btn-pill btn-soft btn-pill-sm"
-                          >
-                            <KubaiIcon name="ui-copilot" size={15} />
-                            <span>Собрать с ИИ</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                const res = await api.syncBotCommands(selectedBot.id);
-                                pushToast(
-                                  res.note ||
-                                    `Меню /команд синхронизировано (${res.commands.length})`
-                                );
-                              } catch (err: any) {
-                                pushToast(err?.message || 'Ошибка синхронизации команд', 'error');
-                              }
-                            }}
-                            className="btn-pill btn-surface btn-pill-sm"
-                            title="Автоматически прописать /команды бота в меню Telegram без @BotFather"
-                          >
-                            <Sparkles size={14} />
-                            <span>Меню /команд</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBot(selectedBot)}
-                            className="btn-pill btn-surface btn-pill-sm"
-                          >
-                            {selectedBot.is_running ? <Pause size={15} /> : <Play size={15} />}
-                            <span>{selectedBot.is_running ? 'Пауза' : 'Запустить'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteBot(selectedBot)}
-                            className="btn-pill btn-surface btn-pill-sm"
-                            style={{ color: '#e11d48' }}
-                          >
-                            <Trash2 size={15} color="var(--accent-text)" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Trial & Referral Cards */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 14 }}>
-                        <div className="glass-inset" style={{ padding: 16, borderRadius: 16 }}>
+                        {/* Row 2: Billing / Trial Status */}
+                        <div className="pnl-row">
                           {trial.expired || selectedBot.plan_mode === 'free_ads' ? (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                            <>
                               <div>
-                                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--orange)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                  <KubaiIcon name="ui-broadcast" size={16} />
-                                  <span>Рекламный режим (триал завершён)</span>
+                                <div className="adm-gw-name" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                                  <span className="adm-dot is-amber" />
+                                  <span>Рекламный режим · пробный период завершён</span>
                                 </div>
-                                <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
-                                  Бот работает бесплатно с партнёрским футером
+                                <div className="adm-gw-sub">
+                                  Бот продолжает работать 24/7 с партнёрской подписью.
                                 </div>
                               </div>
                               <Link
                                 to={`/plans?bot=${encodeURIComponent(selectedBot.id)}`}
-                                className="btn-pill btn-crimson btn-pill-sm"
+                                className="adm-btn adm-btn--primary adm-btn--sm"
                               >
-                                Убрать рекламу (299 ₽)
+                                Убрать рекламу · 299 ₽
                               </Link>
-                            </div>
+                            </>
                           ) : (
-                            <div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 750, marginBottom: 6 }}>
-                                <span><Clock size={13} color="#e11d48" /> Бесплатный Pro-триал</span>
-                                <span>Осталось {trial.daysLeft}д {trial.hoursLeft}ч</span>
+                            <div style={{ width: '100%' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                  <Clock size={13} color="var(--accent)" /> Бесплатный Pro-триал
+                                </span>
+                                <span className="tabular-nums" style={{ color: 'var(--label-2)' }}>
+                                  Осталось {trial.daysLeft}д {trial.hoursLeft}ч
+                                </span>
                               </div>
-                              <div style={{ height: 8, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
-                                <div style={{ width: `${trial.percentLeft}%`, height: '100%', background: 'linear-gradient(90deg, #c80e32, #ff385c)' }} />
+                              <div style={{ height: 6, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                                <div style={{ width: `${trial.percentLeft}%`, height: '100%', background: '#e11d48' }} />
                               </div>
                             </div>
                           )}
                         </div>
 
-                        <div className="glass-inset" style={{ padding: 16, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <span className="apple-icon-squircle" style={{ width: 36, height: 36 }}>
-                              <KubaiIcon name="mod-tag_crm" size={18} />
-                            </span>
-                            <div>
-                              <div style={{ fontWeight: 800, fontSize: 13.5 }}>Реферальная система бота</div>
-                              <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
-                                За каждого друга по <code>?start=ref_...</code> начисляется +1 реферал и +10 баллов
-                              </div>
+                        {/* Row 3: Referral Link */}
+                        <div className="pnl-row">
+                          <div>
+                            <div className="adm-gw-name">Реферальная ссылка</div>
+                            <div className="adm-gw-sub">
+                              За каждого приглашённого по <code>?start=ref_...</code> начисляется +1 реферал и +10 баллов.
                             </div>
                           </div>
                           <button
@@ -737,15 +685,15 @@ export const PanelPage: React.FC = () => {
                               navigator.clipboard?.writeText(refLink);
                               pushToast(`Реф-ссылка скопирована: ${refLink}`);
                             }}
-                            className="btn-pill btn-surface btn-pill-sm"
+                            className="adm-btn adm-btn--sm"
                           >
-                            <Copy size={13} /> Копировать
+                            <Copy size={13} />
+                            <span>Копировать</span>
                           </button>
                         </div>
                       </div>
-                    </div>
-                  );
-                })()}
+                    );
+                  })()}
 
                 {/* TAB 2: BOT CRM USERS */}
                 {activeTab === 'crm' && (
@@ -1392,7 +1340,8 @@ export const PanelPage: React.FC = () => {
                     </form>
                   </div>
                 )}
-              </div>
+                </div>
+              </>
             )}
           </>
         )}

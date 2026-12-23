@@ -4042,3 +4042,44 @@ select:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Linear-Grade Panel Extensions (.pnl-*) */
+.pnl-bot-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+
+.pnl-bot-pill--active {
+  border-color: rgba(225, 29, 72, 0.42);
+  background: var(--crimson-soft);
+  color: var(--label);
+}
+
+.pnl-row {
+  padding: 18px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+
+/* Compact Underline Tabs for Studio & MiniApps Right Sidebars */
+.adm-tabs--sidebar {
+  margin-bottom: 0;
+  padding: 0 14px;
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+.adm-tabs--sidebar .adm-tab {
+  padding: 12px 2px;
+  font-size: 13px;
+}

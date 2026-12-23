@@ -60,7 +60,7 @@ import {
   Preset,
   SimulatedBotMessage,
 } from '../api/types';
-import { getModuleIconName, KubaiIcon, KubaiUiIconName } from '../components/KubaiIcon';
+import { getModuleIconName, KubaiIcon } from '../components/KubaiIcon';
 import { RichTelegramText, TG_EFFECTS } from '../components/RichTelegramText';
 import { CopilotSidebar } from '../components/studio/CopilotSidebar';
 import {
@@ -2175,44 +2175,31 @@ const StudioInner: React.FC = () => {
             zIndex: 25,
           }}
         >
-          {/* Clean 4-Tab Refractive Header: Модули | ИИ-Чат | Кубик/Стрелка | Тест */}
-          <div
-            style={{
-              padding: '8px 8px',
-              borderBottom: '0.5px solid var(--separator)',
-              flexShrink: 0,
-            }}
-          >
-            <div className="apple-segmented" style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)' }}>
-              {(
-                [
-                  { id: 'modules' as const, label: 'Модули', icon: 'ui-modules' as KubaiUiIconName },
-                  { id: 'copilot' as const, label: 'ИИ-Чат', icon: 'ui-copilot' as KubaiUiIconName },
-                  {
-                    id: 'inspector' as const,
-                    label: selectedEdge ? 'Стрелка' : 'Кубик',
-                    icon: 'ui-inspector' as KubaiUiIconName,
-                  },
-                  { id: 'simulator' as const, label: 'Тест', icon: 'ui-test' as KubaiUiIconName },
-                ] as const
-              ).map((tab) => {
-                const active = rightTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className="apple-segmented-btn"
-                    aria-pressed={active}
-                    onClick={() => setRightTab(tab.id)}
-                    style={{ minHeight: 34, padding: '0 4px', fontSize: 11.5, gap: 4 }}
-                  >
-                    <KubaiIcon name={tab.icon} size={14} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* Clean 4-Tab Underline Header: Модули | ИИ-Чат | Кубик/Стрелка | Тест */}
+          <nav className="adm-tabs adm-tabs--sidebar" role="tablist" aria-label="Панель студии">
+            {(
+              [
+                { id: 'modules' as const, label: 'Модули' },
+                { id: 'copilot' as const, label: 'ИИ-Чат' },
+                { id: 'inspector' as const, label: selectedEdge ? 'Стрелка' : 'Кубик' },
+                { id: 'simulator' as const, label: 'Тест' },
+              ] as const
+            ).map((tab) => {
+              const active = rightTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`adm-tab ${active ? 'is-active' : ''}`}
+                  onClick={() => setRightTab(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
           {/* TAB 1: CATEGORIZED DRAG-AND-DROP MODULES PANEL */}
           {rightTab === 'modules' && (
