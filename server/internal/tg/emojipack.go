@@ -143,9 +143,6 @@ func BuiltinEmojiSVG(fileID string) ([]byte, bool) {
 // ConvertStickerSetToPack converts a Telegram StickerSet (up to 80 items) into a store.EmojiPack.
 func ConvertStickerSetToPack(ss *StickerSet) *store.EmojiPack {
 	limit := len(ss.Stickers)
-	if limit > 250 {
-		limit = 250
-	}
 	emojis := make([]store.EmojiItem, 0, limit)
 	for i := 0; i < limit; i++ {
 		st := ss.Stickers[i]

@@ -1369,13 +1369,13 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                                   </button>
                                 </div>
 
-                                {/* Full emoji grid (no 36-item cap!) */}
+                                {/* Full emoji grid (all icons in pack, scrollable) */}
                                 <div
                                   style={{
                                     display: 'grid',
                                     gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                                     gap: 5,
-                                    maxHeight: 168,
+                                    maxHeight: 248,
                                     overflowY: 'auto',
                                     paddingRight: 2,
                                   }}
@@ -1435,7 +1435,13 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                                 </div>
 
                                 {/* Load any pack right from button picker */}
-                                <form onSubmit={onLoadEmojiPack} style={{ display: 'flex', gap: 5 }}>
+                                <form
+                                  onSubmit={(ev) => {
+                                    setBtnEmojiPackTab('first');
+                                    onLoadEmojiPack(ev);
+                                  }}
+                                  style={{ display: 'flex', gap: 5 }}
+                                >
                                   <input
                                     className="soar-input"
                                     style={{ minHeight: 30, padding: '4px 9px', fontSize: 11.5 }}
@@ -2846,7 +2852,7 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                     {pack.emojis.length} шт.
                   </span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, maxHeight: 280, overflowY: 'auto' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, maxHeight: 420, overflowY: 'auto', paddingRight: 2 }}>
                   {pack.emojis.map((em, eIdx) => (
                     <button
                       key={`${em.custom_emoji_id}_${eIdx}`}

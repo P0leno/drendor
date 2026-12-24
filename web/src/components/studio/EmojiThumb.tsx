@@ -7,9 +7,9 @@ interface EmojiThumbProps {
 }
 
 export const EmojiThumb: React.FC<EmojiThumbProps> = ({ emoji, size = 22 }) => {
-  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  if (!emoji.thumb_url || failed) {
+  if (!emoji.thumb_url || attempt >= 2) {
     return (
       <span style={{ fontSize: Math.round(size * 0.82), lineHeight: 1 }}>
         {emoji.emoji || '✨'}
@@ -17,15 +17,25 @@ export const EmojiThumb: React.FC<EmojiThumbProps> = ({ emoji, size = 22 }) => {
     );
   }
 
+  const src = attempt === 0 ? emoji.thumb_url : `${emoji.thumb_url}?r=1`;
+
+  const handleError = () => {
+    if (attempt === 0) {
+      window.setTimeout(() => setAttempt(1), 800);
+    } else {
+      setAttempt(2);
+    }
+  };
+
   if (emoji.is_video) {
     return (
       <video
-        src={emoji.thumb_url}
+        src={src}
         autoPlay
         loop
         muted
         playsInline
-        onError={() => setFailed(true)}
+        onError={handleError}
         style={{ width: size, height: size, objectFit: 'contain', pointerEvents: 'none' }}
       />
     );
@@ -33,11 +43,11 @@ export const EmojiThumb: React.FC<EmojiThumbProps> = ({ emoji, size = 22 }) => {
 
   return (
     <img
-      src={emoji.thumb_url}
+      src={src}
       alt={emoji.emoji || '✨'}
       loading="lazy"
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={handleError}
       style={{ width: size, height: size, objectFit: 'contain', pointerEvents: 'none' }}
     />
   );

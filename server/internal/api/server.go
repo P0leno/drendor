@@ -46,6 +46,7 @@ type Server struct {
 	mux                    *http.ServeMux
 	rlMu                   sync.Mutex
 	rlHits                 map[string][]time.Time
+	emojiSem               chan struct{}
 }
 
 func NewServer(
@@ -70,6 +71,7 @@ func NewServer(
 		clientFactory: factory,
 		mux:           http.NewServeMux(),
 		rlHits:        make(map[string][]time.Time),
+		emojiSem:      make(chan struct{}, 16),
 	}
 	s.registerRoutes()
 	return s
@@ -1169,13 +1171,33 @@ func (s *Server) handleGetEmojiFile(w http.ResponseWriter, r *http.Request) {
 			ct = strings.TrimSpace(string(rawCT))
 		}
 		w.Header().Set("Content-Type", ct)
-		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		_, _ = w.Write(data)
 		return
 	}
 
 	if s.cfg.DisableTelegramNetwork {
 		http.NotFound(w, r)
+		return
+	}
+
+	// Limit concurrent uncached Telegram file downloads so 400-icon packs never flood Telegram API
+	select {
+	case s.emojiSem <- struct{}{}:
+		defer func() { <-s.emojiSem }()
+	case <-r.Context().Done():
+		return
+	}
+
+	// Re-check disk cache after acquiring semaphore in case a duplicate request just saved it
+	if data, err := os.ReadFile(binPath); err == nil && len(data) > 0 {
+		ct := "image/webp"
+		if rawCT, cErr := os.ReadFile(ctPath); cErr == nil && strings.TrimSpace(string(rawCT)) != "" {
+			ct = strings.TrimSpace(string(rawCT))
+		}
+		w.Header().Set("Content-Type", ct)
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		_, _ = w.Write(data)
 		return
 	}
 
@@ -1194,11 +1216,12 @@ func (s *Server) handleGetEmojiFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_ = os.MkdirAll(cacheDir, 0o755)
 	_ = os.WriteFile(binPath, data, 0o644)
 	_ = os.WriteFile(ctPath, []byte(ct), 0o644)
 
 	w.Header().Set("Content-Type", ct)
-	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	_, _ = w.Write(data)
 }
 
