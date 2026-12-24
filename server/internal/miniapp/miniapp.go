@@ -263,8 +263,16 @@ func (s *Service) ServeStatic(w http.ResponseWriter, r *http.Request, slug, subP
 			if b, bOk := s.store.GetBot(app.BotID); bOk {
 				botUsername = b.Username
 			}
-			gate := buildTelegramInitDataGateScript(slug, botUsername)
 			htmlStr := string(raw)
+			if !strings.Contains(strings.ToLower(htmlStr), "telegram-web-app.js") {
+				tgScript := `<script src="https://telegram.org/js/telegram-web-app.js"></script>`
+				if hIdx := strings.Index(strings.ToLower(htmlStr), "</head>"); hIdx >= 0 {
+					htmlStr = htmlStr[:hIdx] + tgScript + htmlStr[hIdx:]
+				} else {
+					htmlStr = tgScript + htmlStr
+				}
+			}
+			gate := buildTelegramInitDataGateScript(slug, botUsername)
 			if idx := strings.LastIndex(strings.ToLower(htmlStr), "</body>"); idx >= 0 {
 				htmlStr = htmlStr[:idx] + gate + htmlStr[idx:]
 			} else {
@@ -288,22 +296,91 @@ func buildTelegramInitDataGateScript(slug, botUsername string) string {
   var overlay = document.createElement('div');
   overlay.id = 'dr-tg-gate';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#080708;color:#f5f2ef;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;text-align:center;';
-  overlay.innerHTML = '<div style="max-width:340px;padding:28px 22px;border-radius:20px;background:#131113;border:1px solid rgba(255,255,255,0.10);"><div style="font-size:17px;font-weight:700;margin-bottom:8px;">Доступ только через Telegram</div><p style="margin:0 0 18px;font-size:13.5px;line-height:1.5;color:#9b9498;">Приложение защищено криптографической подписью Telegram initData.</p><a href="%s" style="display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;border-radius:999px;background:#e11d48;color:#fff;font-size:13.5px;font-weight:600;text-decoration:none;">Открыть в Telegram</a></div>';
+  overlay.innerHTML = '<div style="max-width:340px;padding:28px 22px;border-radius:20px;background:#131113;border:1px solid rgba(255,255,255,0.10);"><div id="dr-tg-gate-title" style="font-size:17px;font-weight:700;margin-bottom:8px;">Проверка Telegram...</div><p id="dr-tg-gate-msg" style="margin:0 0 18px;font-size:13.5px;line-height:1.5;color:#9b9498;">Подтверждаем криптографическую подпись Telegram initData.</p><a id="dr-tg-gate-btn" href="%s" style="display:none;align-items:center;justify-content:center;padding:11px 20px;border-radius:999px;background:#e11d48;color:#fff;font-size:13.5px;font-weight:600;text-decoration:none;">Открыть в Telegram</a></div>';
   document.body.appendChild(overlay);
-  var tg = window.Telegram && window.Telegram.WebApp;
-  var initData = tg && typeof tg.initData === 'string' ? tg.initData.trim() : '';
-  if (!initData) return;
-  fetch('/api/v1/miniapps/%s/verify-init', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ init_data: initData })
-  }).then(function(r){ return r.ok ? r.json() : Promise.reject(); })
-    .then(function(data){
-      if (data && data.ok) {
-        window.__DRENDOR_TG_USER__ = data.user || null;
-        overlay.remove();
+
+  function showBlocked(title, msg) {
+    var t = document.getElementById('dr-tg-gate-title');
+    var m = document.getElementById('dr-tg-gate-msg');
+    var b = document.getElementById('dr-tg-gate-btn');
+    if (t) t.textContent = title;
+    if (m) m.textContent = msg;
+    if (b) b.style.display = 'inline-flex';
+  }
+
+  function extractInitData() {
+    try {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && typeof tg.initData === 'string' && tg.initData.trim()) {
+        return tg.initData.trim();
       }
-    }).catch(function(){});
+    } catch (_) {}
+    try {
+      var hash = (window.location.hash || '').replace(/^#/, '');
+      if (hash) {
+        var hp = new URLSearchParams(hash);
+        var fromHash = hp.get('tgWebAppData');
+        if (fromHash && fromHash.trim()) return fromHash.trim();
+      }
+    } catch (_) {}
+    try {
+      var sp = new URLSearchParams(window.location.search || '');
+      var fromSearch = sp.get('tgWebAppData');
+      if (fromSearch && fromSearch.trim()) return fromSearch.trim();
+    } catch (_) {}
+    try {
+      var raw = sessionStorage.getItem('__telegram__initParams');
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.tgWebAppData === 'string' && parsed.tgWebAppData.trim()) {
+          return parsed.tgWebAppData.trim();
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  var verified = false;
+  function attempt(tryNum) {
+    if (verified) return;
+    var initData = extractInitData();
+    if (!initData) {
+      if (tryNum < 4) {
+        setTimeout(function(){ attempt(tryNum + 1); }, tryNum === 0 ? 120 : 350);
+        return;
+      }
+      showBlocked(
+        'Доступ только через Telegram',
+        'Откройте Mini App через кнопку Web App внутри бота — обычная ссылка в браузере не передаёт Telegram initData.'
+      );
+      return;
+    }
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+      }
+    } catch (_) {}
+    fetch('/api/v1/miniapps/%s/verify-init', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ init_data: initData })
+    }).then(function(r){
+      return r.json().then(function(j){ return { ok: r.ok, body: j }; });
+    }).then(function(res){
+      if (res.ok && res.body && res.body.ok) {
+        verified = true;
+        window.__DRENDOR_TG_USER__ = res.body.user || null;
+        overlay.remove();
+      } else {
+        var detail = (res.body && (res.body.detail || res.body.error)) || 'Недействительная подпись Telegram initData.';
+        showBlocked('Подпись Telegram не прошла проверку', detail);
+      }
+    }).catch(function(){
+      showBlocked('Ошибка проверки Telegram', 'Не удалось связаться с сервером проверки. Попробуйте открыть приложение заново.');
+    });
+  }
+  attempt(0);
 })();</script>`, openLink, slug)
 }
 

@@ -3780,24 +3780,59 @@ func (s *Server) handleVerifyMiniAppInitData(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	botToken := s.cfg.MainBotToken
-	botUsername := s.cfg.MainBotUsername
-	if strings.TrimSpace(app.BotID) != "" {
-		if b, bOk := s.store.GetBot(app.BotID); bOk && b.Token != "" {
-			botToken = b.Token
-			botUsername = b.Username
+	type tokenCandidate struct {
+		token    string
+		username string
+		botID    string
+	}
+	var candidates []tokenCandidate
+	seenTokens := map[string]bool{}
+	addCand := func(tok, uname, bid string) {
+		tok = strings.TrimSpace(tok)
+		if tok == "" || seenTokens[tok] {
+			return
 		}
+		seenTokens[tok] = true
+		candidates = append(candidates, tokenCandidate{token: tok, username: uname, botID: bid})
 	}
 
-	verified, err := miniapp.VerifyTelegramInitData(req.InitData, botToken, 24*time.Hour)
-	if err != nil {
+	if strings.TrimSpace(app.BotID) != "" {
+		if b, bOk := s.store.GetBot(app.BotID); bOk {
+			addCand(b.Token, b.Username, b.ID)
+		}
+	}
+	if app.OwnerTGID != 0 {
+		for _, ob := range s.store.ListBotsByOwnerTGID(app.OwnerTGID) {
+			addCand(ob.Token, ob.Username, ob.ID)
+		}
+	}
+	addCand(s.cfg.MainBotToken, s.cfg.MainBotUsername, "")
+
+	var verified *miniapp.VerifiedInitData
+	var matched tokenCandidate
+	var lastErr error
+	for _, cand := range candidates {
+		v, vErr := miniapp.VerifyTelegramInitData(req.InitData, cand.token, 24*time.Hour)
+		if vErr == nil {
+			verified = v
+			matched = cand
+			break
+		}
+		lastErr = vErr
+	}
+	if verified == nil {
+		log.Printf("[miniapp-auth] verify failed for slug=%s candidates=%d err=%v", slug, len(candidates), lastErr)
 		writeError(w, http.StatusUnauthorized, "Недействительная или просроченная подпись Telegram initData")
 		return
 	}
 
-	// Block banned CRM end-users of the bound bot
-	if strings.TrimSpace(app.BotID) != "" && verified.User != nil {
-		if eu, euOk := s.store.GetBotEndUser(app.BotID, verified.User.ID); euOk && eu.IsBanned {
+	// Block banned CRM end-users of the bound/matched bot
+	checkBotID := strings.TrimSpace(app.BotID)
+	if checkBotID == "" {
+		checkBotID = matched.botID
+	}
+	if checkBotID != "" && verified.User != nil {
+		if eu, euOk := s.store.GetBotEndUser(checkBotID, verified.User.ID); euOk && eu.IsBanned {
 			writeError(w, http.StatusForbidden, "Доступ ограничен владельцем бота")
 			return
 		}
@@ -3806,7 +3841,7 @@ func (s *Server) handleVerifyMiniAppInitData(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":           true,
 		"user":         verified.User,
-		"bot_username": botUsername,
+		"bot_username": matched.username,
 		"verified_at":  time.Now().UTC().Format(time.RFC3339),
 	})
 }
