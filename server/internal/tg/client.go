@@ -21,12 +21,23 @@ type Client struct {
 	HTTPClient *http.Client
 }
 
+var sharedHTTPTransport = &http.Transport{
+	MaxIdleConns:          256,
+	MaxIdleConnsPerHost:   128,
+	MaxConnsPerHost:       256,
+	IdleConnTimeout:       90 * time.Second,
+	TLSHandshakeTimeout:   10 * time.Second,
+	ExpectContinueTimeout: 1 * time.Second,
+	ForceAttemptHTTP2:     true,
+}
+
 func NewClient(token string) *Client {
 	return &Client{
 		Token:   strings.TrimSpace(token),
 		BaseURL: DefaultAPIBase,
 		HTTPClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout:   30 * time.Second,
+			Transport: sharedHTTPTransport,
 		},
 	}
 }

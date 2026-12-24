@@ -22,6 +22,16 @@ type botRunner struct {
 	done   chan struct{}
 }
 
+type simStateEntry struct {
+	state     store.EndUserSessionState
+	updatedAt time.Time
+}
+
+type userLockEntry struct {
+	mu   sync.Mutex
+	refs int
+}
+
 type Manager struct {
 	cfg           *config.Config
 	store         *store.Store
@@ -33,10 +43,13 @@ type Manager struct {
 
 	payCheckMu sync.Mutex
 	mu         sync.RWMutex
-	runners   map[string]*botRunner
-	simStates map[string]store.EndUserSessionState
-	rootCtx   context.Context
-	stopRoot  context.CancelFunc
+	runners    map[string]*botRunner
+	simStates  map[string]simStateEntry
+	updateSem  chan struct{}
+	userLocksM sync.Mutex
+	userLocks  map[string]*userLockEntry
+	rootCtx    context.Context
+	stopRoot   context.CancelFunc
 }
 
 func NewManager(cfg *config.Config, st *store.Store, factory func(token string) *tg.Client) *Manager {
@@ -53,8 +66,61 @@ func NewManager(cfg *config.Config, st *store.Store, factory func(token string) 
 		clientFactory: factory,
 		mainBotClient: mainClient,
 		runners:       make(map[string]*botRunner),
-		simStates:     make(map[string]store.EndUserSessionState),
+		simStates:     make(map[string]simStateEntry),
+		updateSem:     make(chan struct{}, 64),
+		userLocks:     make(map[string]*userLockEntry),
 	}
+}
+
+func (m *Manager) acquireUserLock(key string) *userLockEntry {
+	m.userLocksM.Lock()
+	entry, ok := m.userLocks[key]
+	if !ok {
+		entry = &userLockEntry{}
+		m.userLocks[key] = entry
+	}
+	entry.refs++
+	m.userLocksM.Unlock()
+	entry.mu.Lock()
+	return entry
+}
+
+func (m *Manager) releaseUserLock(key string, entry *userLockEntry) {
+	entry.mu.Unlock()
+	m.userLocksM.Lock()
+	entry.refs--
+	if entry.refs <= 0 {
+		delete(m.userLocks, key)
+	}
+	m.userLocksM.Unlock()
+}
+
+func updateUserKey(botID string, upd *tg.Update) string {
+	var uid int64
+	switch {
+	case upd.PreCheckoutQuery != nil:
+		uid = upd.PreCheckoutQuery.From.ID
+	case upd.CallbackQuery != nil:
+		uid = upd.CallbackQuery.From.ID
+	case upd.Message != nil && upd.Message.From != nil:
+		uid = upd.Message.From.ID
+	}
+	return fmt.Sprintf("%s:%d", botID, uid)
+}
+
+func (m *Manager) dispatchUpdateAsync(ctx context.Context, botID string, client *tg.Client, upd tg.Update) {
+	select {
+	case m.updateSem <- struct{}{}:
+	case <-ctx.Done():
+		return
+	}
+	go func() {
+		defer func() { <-m.updateSem }()
+		uKey := updateUserKey(botID, &upd)
+		lock := m.acquireUserLock(uKey)
+		defer m.releaseUserLock(uKey, lock)
+		m.processTelegramUpdate(ctx, botID, client, &upd)
+	}()
 }
 
 func (m *Manager) newCryptoBotClient(token string, testnet bool) *payments.CryptoBotClient {
@@ -260,7 +326,7 @@ func (m *Manager) pollLoop(ctx context.Context, runner *botRunner, client *tg.Cl
 			if upd.UpdateID >= offset {
 				offset = upd.UpdateID + 1
 			}
-			m.processTelegramUpdate(ctx, runner.botID, client, &upd)
+			m.dispatchUpdateAsync(ctx, runner.botID, client, upd)
 		}
 	}
 }
@@ -1097,7 +1163,7 @@ func (m *Manager) Simulate(ctx context.Context, botID string, req SimulateReques
 	} else {
 		m.mu.RLock()
 		if saved, exists := m.simStates[sessKey]; exists {
-			state = saved
+			state = saved.state
 		}
 		m.mu.RUnlock()
 	}
@@ -1124,7 +1190,7 @@ func (m *Manager) Simulate(ctx context.Context, botID string, req SimulateReques
 	})
 
 	m.mu.Lock()
-	m.simStates[sessKey] = nextState
+	m.simStates[sessKey] = simStateEntry{state: nextState, updatedAt: time.Now().UTC()}
 	m.mu.Unlock()
 
 	if msgs == nil {
@@ -1148,8 +1214,20 @@ func (m *Manager) trialWorkerLoop(ctx context.Context) {
 			return
 		case <-ticker.C:
 			m.CheckExpiredTrials(ctx)
+			m.pruneExpiredSimStates()
 		}
 	}
+}
+
+func (m *Manager) pruneExpiredSimStates() {
+	cutoff := time.Now().UTC().Add(-30 * time.Minute)
+	m.mu.Lock()
+	for k, entry := range m.simStates {
+		if entry.updatedAt.Before(cutoff) {
+			delete(m.simStates, k)
+		}
+	}
+	m.mu.Unlock()
 }
 
 func (m *Manager) CheckExpiredTrials(ctx context.Context) int {
@@ -1222,8 +1300,6 @@ func (m *Manager) BroadcastAdCampaign(ctx context.Context, adID string) (int, in
 	}
 
 	targets := m.store.ListFreeAdsEndUsers()
-	sent := 0
-	failed := 0
 
 	var markup *tg.InlineKeyboardMarkup
 	if ad.ButtonText != "" && ad.ButtonURL != "" {
@@ -1234,40 +1310,58 @@ func (m *Manager) BroadcastAdCampaign(ctx context.Context, adID string) (int, in
 		}
 	}
 
-	for _, eu := range targets {
-		bot, exists := m.store.GetBot(eu.BotID)
-		if !exists || bot.Token == "" {
-			failed++
-			continue
+	runLoop := func(runCtx context.Context) (int, int, error) {
+		sent := 0
+		failed := 0
+		for _, eu := range targets {
+			bot, exists := m.store.GetBot(eu.BotID)
+			if !exists || bot.Token == "" {
+				failed++
+				continue
+			}
+			if m.cfg.DisableTelegramNetwork {
+				sent++
+				continue
+			}
+			client := m.clientFactory(bot.Token)
+			cctx, cancel := context.WithTimeout(runCtx, 8*time.Second)
+			_, err := client.SendMessage(cctx, tg.SendMessageParams{
+				ChatID:      eu.TGID,
+				Text:        ad.TextHTML,
+				ReplyMarkup: markup,
+			})
+			cancel()
+			if err != nil {
+				failed++
+			} else {
+				sent++
+			}
+			// Rate-limit (~28 msg/sec)
+			select {
+			case <-runCtx.Done():
+				m.store.RecordAdBroadcast(ad.ID, sent)
+				return sent, failed, runCtx.Err()
+			case <-time.After(35 * time.Millisecond):
+			}
 		}
-		if m.cfg.DisableTelegramNetwork {
-			sent++
-			continue
-		}
-		client := m.clientFactory(bot.Token)
-		cctx, cancel := context.WithTimeout(ctx, 8*time.Second)
-		_, err := client.SendMessage(cctx, tg.SendMessageParams{
-			ChatID:      eu.TGID,
-			Text:        ad.TextHTML,
-			ReplyMarkup: markup,
-		})
-		cancel()
-		if err != nil {
-			failed++
-		} else {
-			sent++
-		}
-		// Rate-limit (~28 msg/sec)
-		select {
-		case <-ctx.Done():
-			m.store.RecordAdBroadcast(ad.ID, sent)
-			return sent, failed, ctx.Err()
-		case <-time.After(35 * time.Millisecond):
-		}
+		m.store.RecordAdBroadcast(ad.ID, sent)
+		return sent, failed, nil
 	}
 
-	m.store.RecordAdBroadcast(ad.ID, sent)
-	return sent, failed, nil
+	// Large broadcasts run asynchronously so HTTP / Cloudflare Worker timeouts never abort delivery.
+	if len(targets) > 50 && !m.cfg.DisableTelegramNetwork {
+		bgCtx := m.rootCtx
+		if bgCtx == nil {
+			bgCtx = context.Background()
+		}
+		go func() {
+			sent, failed, _ := runLoop(bgCtx)
+			log.Printf("[engine] async ad broadcast %s done: sent=%d failed=%d", ad.ID, sent, failed)
+		}()
+		return len(targets), 0, nil
+	}
+
+	return runLoop(ctx)
 }
 
 // SendDirectMessageToEndUser sends a direct 1-on-1 owner message to a CRM end-user via the bot's token.
@@ -1312,7 +1406,7 @@ func (m *Manager) BroadcastToBotUsers(ctx context.Context, botID, text, photoURL
 		}
 	}
 
-	client := m.clientFactory(bot.Token)
+	var matched []store.BotEndUser
 	for _, eu := range users {
 		if eu.IsBanned {
 			continue
@@ -1329,40 +1423,62 @@ func (m *Manager) BroadcastToBotUsers(ctx context.Context, botID, text, photoURL
 				continue
 			}
 		}
-
-		totalMatched++
-		if m.cfg.DisableTelegramNetwork || bot.Token == "" {
-			sent++
-			continue
-		}
-
-		cctx, cancel := context.WithTimeout(ctx, 8*time.Second)
-		var sendErr error
-		if strings.TrimSpace(photoURL) != "" {
-			_, sendErr = client.SendPhoto(cctx, tg.SendPhotoParams{
-				ChatID:      eu.TGID,
-				Photo:       strings.TrimSpace(photoURL),
-				Caption:     text,
-				ReplyMarkup: markup,
-			})
-		} else {
-			_, sendErr = client.SendMessage(cctx, tg.SendMessageParams{
-				ChatID:      eu.TGID,
-				Text:        text,
-				ReplyMarkup: markup,
-			})
-		}
-		cancel()
-		if sendErr == nil {
-			sent++
-		}
-
-		select {
-		case <-ctx.Done():
-			return sent, totalMatched, ctx.Err()
-		case <-time.After(35 * time.Millisecond):
-		}
+		matched = append(matched, eu)
 	}
+	totalMatched = len(matched)
+
+	client := m.clientFactory(bot.Token)
+	deliver := func(runCtx context.Context) (int, error) {
+		delivered := 0
+		for _, eu := range matched {
+			if m.cfg.DisableTelegramNetwork || bot.Token == "" {
+				delivered++
+				continue
+			}
+			cctx, cancel := context.WithTimeout(runCtx, 8*time.Second)
+			var sendErr error
+			if strings.TrimSpace(photoURL) != "" {
+				_, sendErr = client.SendPhoto(cctx, tg.SendPhotoParams{
+					ChatID:      eu.TGID,
+					Photo:       strings.TrimSpace(photoURL),
+					Caption:     text,
+					ReplyMarkup: markup,
+				})
+			} else {
+				_, sendErr = client.SendMessage(cctx, tg.SendMessageParams{
+					ChatID:      eu.TGID,
+					Text:        text,
+					ReplyMarkup: markup,
+				})
+			}
+			cancel()
+			if sendErr == nil {
+				delivered++
+			}
+			select {
+			case <-runCtx.Done():
+				return delivered, runCtx.Err()
+			case <-time.After(35 * time.Millisecond):
+			}
+		}
+		return delivered, nil
+	}
+
+	// Large owner broadcasts run asynchronously in background to avoid HTTP / Cloudflare timeouts.
+	if totalMatched > 50 && !m.cfg.DisableTelegramNetwork && bot.Token != "" {
+		bgCtx := m.rootCtx
+		if bgCtx == nil {
+			bgCtx = context.Background()
+		}
+		go func() {
+			delivered, _ := deliver(bgCtx)
+			log.Printf("[engine] async bot broadcast %s done: sent=%d/%d", botID, delivered, totalMatched)
+		}()
+		return totalMatched, totalMatched, nil
+	}
+
+	sent, err = deliver(ctx)
+	return sent, totalMatched, err
 
 	return sent, totalMatched, nil
 }

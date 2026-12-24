@@ -249,8 +249,62 @@ func (s *Service) ServeStatic(w http.ResponseWriter, r *http.Request, slug, subP
 	} else if ext == ".html" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	}
-	w.Header().Set("X-Frame-Options", "ALLOWALL")
+
+	// Security headers: block MIME sniffing, unauthorized framing & hardware APIs
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	w.Header().Set("Content-Security-Policy", "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://drendor.com https://*.drendor.com;")
+
+	// For bot-bound HTML MiniApps, inject cryptographic Telegram initData gate unless preview=1
+	if ext == ".html" && exists && app != nil && strings.TrimSpace(app.BotID) != "" && r.URL.Query().Get("preview") != "1" {
+		if raw, rErr := os.ReadFile(fullPath); rErr == nil {
+			botUsername := ""
+			if b, bOk := s.store.GetBot(app.BotID); bOk {
+				botUsername = b.Username
+			}
+			gate := buildTelegramInitDataGateScript(slug, botUsername)
+			htmlStr := string(raw)
+			if idx := strings.LastIndex(strings.ToLower(htmlStr), "</body>"); idx >= 0 {
+				htmlStr = htmlStr[:idx] + gate + htmlStr[idx:]
+			} else {
+				htmlStr += gate
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write([]byte(htmlStr))
+			return
+		}
+	}
+
 	http.ServeFile(w, r, fullPath)
+}
+
+func buildTelegramInitDataGateScript(slug, botUsername string) string {
+	openLink := "https://t.me/"
+	if botUsername != "" {
+		openLink = fmt.Sprintf("https://t.me/%s?startapp=%s", botUsername, slug)
+	}
+	return fmt.Sprintf(`<script>(function(){
+  var overlay = document.createElement('div');
+  overlay.id = 'dr-tg-gate';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#080708;color:#f5f2ef;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;text-align:center;';
+  overlay.innerHTML = '<div style="max-width:340px;padding:28px 22px;border-radius:20px;background:#131113;border:1px solid rgba(255,255,255,0.10);"><div style="font-size:17px;font-weight:700;margin-bottom:8px;">Доступ только через Telegram</div><p style="margin:0 0 18px;font-size:13.5px;line-height:1.5;color:#9b9498;">Приложение защищено криптографической подписью Telegram initData.</p><a href="%s" style="display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;border-radius:999px;background:#e11d48;color:#fff;font-size:13.5px;font-weight:600;text-decoration:none;">Открыть в Telegram</a></div>';
+  document.body.appendChild(overlay);
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var initData = tg && typeof tg.initData === 'string' ? tg.initData.trim() : '';
+  if (!initData) return;
+  fetch('/api/v1/miniapps/%s/verify-init', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ init_data: initData })
+  }).then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+    .then(function(data){
+      if (data && data.ok) {
+        window.__DRENDOR_TG_USER__ = data.user || null;
+        overlay.remove();
+      }
+    }).catch(function(){});
+})();</script>`, openLink, slug)
 }
 
 func minInt(a, b int) int {

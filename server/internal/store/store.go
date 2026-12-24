@@ -46,10 +46,17 @@ type dbSnapshot struct {
 }
 
 type Store struct {
-	mu       sync.RWMutex
-	filePath string
-	dataDir  string
-	db       dbSnapshot
+	mu            sync.RWMutex
+	filePath      string
+	dataDir       string
+	db            dbSnapshot
+	endUserCounts map[string]int
+
+	flushCh chan struct{}
+	stopCh  chan struct{}
+	doneCh  chan struct{}
+	dirty   bool
+	flushMu sync.Mutex
 }
 
 func Open(dataDir string) (*Store, error) {
@@ -65,9 +72,13 @@ func Open(dataDir string) (*Store, error) {
 
 	fp := filepath.Join(dataDir, "drendor_db.json")
 	s := &Store{
-		filePath: fp,
-		dataDir:  dataDir,
-		db:       emptySnapshot(),
+		filePath:      fp,
+		dataDir:       dataDir,
+		db:            emptySnapshot(),
+		endUserCounts: make(map[string]int),
+		flushCh:       make(chan struct{}, 1),
+		stopCh:        make(chan struct{}),
+		doneCh:        make(chan struct{}),
 	}
 
 	raw, err := os.ReadFile(fp)
@@ -80,7 +91,129 @@ func Open(dataDir string) (*Store, error) {
 		return nil, fmt.Errorf("read db %s: %w", fp, err)
 	}
 
+	s.rebuildEndUserCountsLocked()
+	go s.backgroundLoop()
 	return s, nil
+}
+
+func (s *Store) rebuildEndUserCountsLocked() {
+	s.endUserCounts = make(map[string]int, len(s.db.Bots))
+	for _, eu := range s.db.BotEndUsers {
+		s.endUserCounts[eu.BotID]++
+	}
+}
+
+func (s *Store) backgroundLoop() {
+	defer close(s.doneCh)
+	gcTicker := time.NewTicker(5 * time.Minute)
+	defer gcTicker.Stop()
+
+	var debounce *time.Timer
+	var debounceC <-chan time.Time
+
+	for {
+		select {
+		case <-s.stopCh:
+			if debounce != nil {
+				debounce.Stop()
+			}
+			_ = s.Flush()
+			return
+		case <-s.flushCh:
+			if debounce == nil {
+				debounce = time.NewTimer(250 * time.Millisecond)
+				debounceC = debounce.C
+			}
+		case <-debounceC:
+			debounce = nil
+			debounceC = nil
+			_ = s.Flush()
+		case <-gcTicker.C:
+			s.PurgeExpiredTTL()
+		}
+	}
+}
+
+// PurgeExpiredTTL removes expired login sessions and challenges to prevent unbounded memory growth.
+func (s *Store) PurgeExpiredTTL() int {
+	now := time.Now().UTC()
+	s.mu.Lock()
+	removed := 0
+	for k, sess := range s.db.Sessions {
+		if !sess.ExpiresAt.IsZero() && now.After(sess.ExpiresAt) {
+			delete(s.db.Sessions, k)
+			removed++
+		}
+	}
+	for k, ch := range s.db.Challenges {
+		if (!ch.ExpiresAt.IsZero() && now.After(ch.ExpiresAt)) ||
+			(ch.ExpiresAt.IsZero() && !ch.CreatedAt.IsZero() && now.Sub(ch.CreatedAt) > 15*time.Minute) {
+			delete(s.db.Challenges, k)
+			removed++
+		}
+	}
+	if removed > 0 {
+		s.dirty = true
+		s.signalFlushLocked()
+	}
+	s.mu.Unlock()
+	return removed
+}
+
+func (s *Store) signalFlushLocked() {
+	if s.flushCh == nil {
+		return
+	}
+	select {
+	case s.flushCh <- struct{}{}:
+	default:
+	}
+}
+
+// Flush atomically writes the current compact JSON snapshot to disk if dirty.
+// Serialization happens under a read-lock; disk I/O runs completely outside s.mu.
+func (s *Store) Flush() error {
+	s.flushMu.Lock()
+	defer s.flushMu.Unlock()
+
+	s.mu.RLock()
+	if !s.dirty {
+		s.mu.RUnlock()
+		return nil
+	}
+	raw, err := json.Marshal(&s.db)
+	s.mu.RUnlock()
+	if err != nil {
+		return err
+	}
+
+	tmp := fmt.Sprintf("%s.tmp.%s", s.filePath, RandomHex(4))
+	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, s.filePath); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+
+	s.mu.Lock()
+	s.dirty = false
+	s.mu.Unlock()
+	return nil
+}
+
+// Close flushes all pending writes and stops background goroutines cleanly.
+func (s *Store) Close() error {
+	if s.stopCh == nil {
+		return s.Flush()
+	}
+	select {
+	case <-s.stopCh:
+	default:
+		close(s.stopCh)
+	}
+	<-s.doneCh
+	return nil
 }
 
 func emptySnapshot() dbSnapshot {
@@ -152,15 +285,9 @@ func (s *Store) ensureMapsLocked() {
 }
 
 func (s *Store) saveLocked() error {
-	raw, err := json.MarshalIndent(&s.db, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := fmt.Sprintf("%s.tmp.%s", s.filePath, RandomHex(4))
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, s.filePath)
+	s.dirty = true
+	s.signalFlushLocked()
+	return nil
 }
 
 func (s *Store) DataDir() string {
@@ -652,6 +779,9 @@ func (s *Store) GetBotCounts(botID string) (endUsers int, anonMsgs int) {
 }
 
 func (s *Store) countBotEndUsersLocked(botID string) int {
+	if s.endUserCounts != nil {
+		return s.endUserCounts[botID]
+	}
 	n := 0
 	for _, eu := range s.db.BotEndUsers {
 		if eu.BotID == botID {
@@ -848,8 +978,12 @@ func (s *Store) TouchBotEndUser(botID string, tgID int64, username, firstName, l
 			},
 		}
 		s.db.BotEndUsers[key] = eu
+		if s.endUserCounts == nil {
+			s.endUserCounts = make(map[string]int)
+		}
+		s.endUserCounts[botID]++
 		if b, ok := s.db.Bots[botID]; ok {
-			b.Stats.TotalUsers = s.countBotEndUsersLocked(botID)
+			b.Stats.TotalUsers = s.endUserCounts[botID]
 		}
 	} else {
 		if username != "" {

@@ -74,5 +74,8 @@ func main() {
 
 	mb.Stop()
 	eng.Stop()
+	if err := st.Close(); err != nil {
+		log.Printf("[drendor] warn flushing store on shutdown: %v", err)
+	}
 	log.Printf("[drendor] stopped cleanly.")
 }

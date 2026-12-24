@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"drendor/server/internal/aigen"
@@ -43,6 +44,8 @@ type Server struct {
 	CryptoBotClientFactory func(token string, testnet bool) *payments.CryptoBotClient
 	XRocketClientFactory   func(apiKey string) *payments.XRocketClient
 	mux                    *http.ServeMux
+	rlMu                   sync.Mutex
+	rlHits                 map[string][]time.Time
 }
 
 func NewServer(
@@ -66,6 +69,7 @@ func NewServer(
 		cfProv:        cf,
 		clientFactory: factory,
 		mux:           http.NewServeMux(),
+		rlHits:        make(map[string][]time.Time),
 	}
 	s.registerRoutes()
 	return s
@@ -192,6 +196,8 @@ func SeedInitialData(
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.applyCORS(w, r)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -322,6 +328,8 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/v1/miniapps", s.handleCreateMiniApp)
 	s.mux.HandleFunc("PUT /api/v1/miniapps/{id}", s.handleUpdateMiniApp)
 	s.mux.HandleFunc("POST /api/v1/miniapps/{id}/upload", s.handleUploadMiniApp)
+	s.mux.HandleFunc("POST /api/v1/miniapps/{slug}/verify-init", s.handleVerifyMiniAppInitData)
+	s.mux.HandleFunc("POST /api/v1/bots/{id}/bind-miniapp", s.handleBindMiniAppToBot)
 
 	// Billing & Real Payment Gateways (v4)
 	s.mux.HandleFunc("POST /api/v1/payments/test-provider", s.handleTestPaymentProvider)
@@ -3706,5 +3714,181 @@ func (s *Server) handleSyncBotCommands(w http.ResponseWriter, r *http.Request) {
 		"commands":    cmds,
 		"synced_live": syncedLive,
 		"note":        note,
+	})
+}
+
+
+func (s *Server) allowRateLimit(key string, limit int, window time.Duration) bool {
+	now := time.Now()
+	cutoff := now.Add(-window)
+	s.rlMu.Lock()
+	defer s.rlMu.Unlock()
+	if s.rlHits == nil {
+		s.rlHits = make(map[string][]time.Time)
+	}
+	prev := s.rlHits[key]
+	kept := prev[:0]
+	for _, ts := range prev {
+		if ts.After(cutoff) {
+			kept = append(kept, ts)
+		}
+	}
+	if len(kept) >= limit {
+		s.rlHits[key] = kept
+		return false
+	}
+	kept = append(kept, now)
+	s.rlHits[key] = kept
+	return true
+}
+
+func clientIP(r *http.Request) string {
+	if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
+		return cf
+	}
+	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+		return strings.TrimSpace(strings.Split(xff, ",")[0])
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+// POST /api/v1/miniapps/{slug}/verify-init
+// Cryptographically verifies Telegram WebApp initData (HMAC-SHA256) using the bound bot token.
+func (s *Server) handleVerifyMiniAppInitData(w http.ResponseWriter, r *http.Request) {
+	ip := clientIP(r)
+	if !s.allowRateLimit("verify:"+ip, 60, time.Minute) {
+		writeError(w, http.StatusTooManyRequests, "Слишком много попыток проверки, повторите через минуту")
+		return
+	}
+
+	slug := strings.ToLower(strings.TrimSpace(r.PathValue("slug")))
+	app, ok := s.store.GetMiniAppBySlug(slug)
+	if !ok {
+		writeError(w, http.StatusNotFound, "Mini App не найден")
+		return
+	}
+
+	var req struct {
+		InitData string `json:"init_data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 16*1024)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+
+	botToken := s.cfg.MainBotToken
+	botUsername := s.cfg.MainBotUsername
+	if strings.TrimSpace(app.BotID) != "" {
+		if b, bOk := s.store.GetBot(app.BotID); bOk && b.Token != "" {
+			botToken = b.Token
+			botUsername = b.Username
+		}
+	}
+
+	verified, err := miniapp.VerifyTelegramInitData(req.InitData, botToken, 24*time.Hour)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "Недействительная или просроченная подпись Telegram initData")
+		return
+	}
+
+	// Block banned CRM end-users of the bound bot
+	if strings.TrimSpace(app.BotID) != "" && verified.User != nil {
+		if eu, euOk := s.store.GetBotEndUser(app.BotID, verified.User.ID); euOk && eu.IsBanned {
+			writeError(w, http.StatusForbidden, "Доступ ограничен владельцем бота")
+			return
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":           true,
+		"user":         verified.User,
+		"bot_username": botUsername,
+		"verified_at":  time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+// POST /api/v1/bots/{id}/bind-miniapp
+// Binds (or unbinds when miniapp_id == "") a Mini App to a specific Bot.
+func (s *Server) handleBindMiniAppToBot(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.requireAuth(w, r)
+	if !ok {
+		return
+	}
+	botID := strings.TrimSpace(r.PathValue("id"))
+	bot, exists := s.store.GetBot(botID)
+	if !exists {
+		writeError(w, http.StatusNotFound, "Бот не найден")
+		return
+	}
+	isAdmin := u.IsAdmin || u.TGID == s.cfg.AdminTGID
+	if bot.OwnerID != u.ID && !isAdmin {
+		writeError(w, http.StatusForbidden, "Нет доступа к этому боту")
+		return
+	}
+
+	var req struct {
+		MiniAppID string `json:"miniapp_id"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8*1024)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+
+	mappID := strings.TrimSpace(req.MiniAppID)
+	if mappID == "" {
+		// Unbind any miniapps linked to this bot
+		for _, m := range s.store.ListMiniAppsForUser(u.ID, isAdmin) {
+			if m.BotID == botID {
+				cp := m
+				cp.BotID = ""
+				_, _ = s.store.SaveMiniApp(&cp)
+			}
+		}
+		bot.Settings.MiniAppSlug = ""
+		bot.MiniAppURL = ""
+		updated, err := s.store.CreateOrUpdateBot(bot)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "bot": updated})
+		return
+	}
+
+	var target *store.MiniApp
+	for _, m := range s.store.ListMiniAppsForUser(u.ID, isAdmin) {
+		if m.ID == mappID || m.Slug == mappID {
+			cp := m
+			target = &cp
+			break
+		}
+	}
+	if target == nil {
+		writeError(w, http.StatusNotFound, "Mini App не найден")
+		return
+	}
+
+	target.BotID = botID
+	savedApp, err := s.store.SaveMiniApp(target)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	bot.Settings.MiniAppSlug = savedApp.Slug
+	bot.MiniAppURL = savedApp.PublicURL
+	updatedBot, err := s.store.CreateOrUpdateBot(bot)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"bot":     updatedBot,
+		"miniapp": savedApp,
 	})
 }

@@ -17,7 +17,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 128M
+          memory: 512M
 
   drendor-caddy:
     build:
@@ -34,7 +34,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 64M
+          memory: 128M
 
   drendor-tunnel:
     image: cloudflare/cloudflared:latest

@@ -31,6 +31,7 @@ import {
   BotSummary,
   FlowNode,
   KeywordTrigger,
+  MiniAppItem,
   Preset,
 } from '../api/types';
 import { AIGeneratorModal } from '../components/AIGeneratorModal';
@@ -45,7 +46,7 @@ import { NODE_META } from '../components/studio/flowMeta';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
-type WorkspaceTab = 'overview' | 'crm' | 'db' | 'channel' | 'broadcast' | 'triggers' | 'anon';
+type WorkspaceTab = 'overview' | 'miniapp' | 'crm' | 'db' | 'channel' | 'broadcast' | 'triggers' | 'anon';
 
 function computeTrialProgress(bot: BotSummary): {
   daysLeft: number;
@@ -73,6 +74,8 @@ export const PanelPage: React.FC = () => {
   const { pushToast } = useToast();
 
   const [bots, setBots] = useState<BotSummary[]>([]);
+  const [miniapps, setMiniapps] = useState<MiniAppItem[]>([]);
+  const [bindingMiniAppId, setBindingMiniAppId] = useState<string | null>(null);
   const [presets, setPresets] = useState<Preset[]>(FALLBACK_PRESETS);
   const [loadingBots, setLoadingBots] = useState<boolean>(true);
   const [selectedBotId, setSelectedBotId] = useState<string>('');
@@ -140,6 +143,30 @@ export const PanelPage: React.FC = () => {
   useEffect(() => {
     if (!authLoading) loadBotsAndPresets();
   }, [authLoading, loadBotsAndPresets]);
+
+  useEffect(() => {
+    if (!user) return;
+    api.getMiniApps().then(setMiniapps).catch(() => {});
+  }, [user]);
+
+  const handleBindMiniApp = async (botId: string, miniappId: string) => {
+    setBindingMiniAppId(miniappId || '__unbind__');
+    try {
+      await api.bindMiniAppToBot(botId, miniappId);
+      const [freshBots, freshApps] = await Promise.all([api.getBots(), api.getMiniApps()]);
+      setBots(freshBots);
+      setMiniapps(freshApps);
+      pushToast(
+        miniappId
+          ? 'Mini App привязан к боту · включена защита Telegram initData (HMAC-SHA256)'
+          : 'Mini App отвязан от бота'
+      );
+    } catch (err: any) {
+      pushToast(err?.message || 'Ошибка привязки Mini App', 'error');
+    } finally {
+      setBindingMiniAppId(null);
+    }
+  };
 
   useEffect(() => {
     const presetParam = searchParams.get('preset');
@@ -525,6 +552,7 @@ export const PanelPage: React.FC = () => {
                 <nav className="adm-tabs" role="tablist" aria-label="Разделы управления ботом">
                   {([
                     { id: 'overview' as WorkspaceTab, label: 'Обзор' },
+                    { id: 'miniapp' as WorkspaceTab, label: 'Mini App' },
                     { id: 'crm' as WorkspaceTab, label: 'Пользователи', count: crmUsers.length },
                     { id: 'db' as WorkspaceTab, label: 'База данных' },
                     { id: 'channel' as WorkspaceTab, label: 'Канал' },
@@ -551,7 +579,7 @@ export const PanelPage: React.FC = () => {
                   })}
                 </nav>
 
-                <div className="adm-panel" style={{ padding: activeTab === 'overview' ? 0 : 24 }}>
+                <div className="adm-panel" style={{ padding: activeTab === 'overview' || activeTab === 'miniapp' ? 0 : 24 }}>
                   {/* TAB 1: OVERVIEW & STUDIO LAUNCHPAD (Flat hairline rows, zero nested cards) */}
                   {activeTab === 'overview' && (() => {
                     const trial = computeTrialProgress(selectedBot);
@@ -691,6 +719,121 @@ export const PanelPage: React.FC = () => {
                             <span>Копировать</span>
                           </button>
                         </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* TAB: MINI APP BINDING & TELEGRAM INITDATA SECURITY */}
+                  {activeTab === 'miniapp' && (() => {
+                    const boundApp = miniapps.find((m) => m.bot_id === selectedBot.id);
+                    return (
+                      <div className="adm-rows">
+                        <div className="adm-panel-head" style={{ borderBottom: 0 }}>
+                          <div>
+                            <h2>Mini App внутри @{selectedBot.username}</h2>
+                            <p>
+                              Привязанный Mini App защищён криптографической проверкой Telegram <code>initData</code> (HMAC-SHA256 токеном этого бота) и блокирует открытие вне Telegram.
+                            </p>
+                          </div>
+                          <Link
+                            to={`/miniapps?bot=${encodeURIComponent(selectedBot.id)}`}
+                            className="adm-btn adm-btn--primary"
+                          >
+                            <Plus size={14} />
+                            <span>Создать / редактировать Mini App</span>
+                          </Link>
+                        </div>
+
+                        {boundApp ? (
+                          <div className="pnl-row">
+                            <div>
+                              <div className="adm-gw-name" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                <span className="adm-dot is-green" />
+                                <span>{boundApp.title}</span>
+                                <span className="adm-mono-tag">{boundApp.slug}.drendor.com</span>
+                                <span className="adm-mono-tag" style={{ color: 'var(--green)' }}>
+                                  HMAC-SHA256 initData
+                                </span>
+                              </div>
+                              <div className="adm-gw-sub">
+                                Доступ только через Telegram WebApp (забаненные в CRM блокируются автоматически)
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                              <a
+                                href={`${boundApp.public_url || `/m/${boundApp.slug}/`}?preview=1`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="adm-btn adm-btn--sm"
+                              >
+                                <ExternalLink size={13} /> Превью
+                              </a>
+                              <button
+                                type="button"
+                                disabled={bindingMiniAppId !== null}
+                                onClick={() => handleBindMiniApp(selectedBot.id, '')}
+                                className="adm-btn adm-btn--sm"
+                                style={{ color: 'var(--accent-text)' }}
+                              >
+                                Отвязать
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="pnl-row">
+                            <div>
+                              <div className="adm-gw-name">Mini App ещё не привязан</div>
+                              <div className="adm-gw-sub">
+                                Выберите существующий Mini App ниже или создайте новый — после привязки включится защита по токену @{selectedBot.username}.
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {miniapps.length > 0 && (
+                          <div style={{ padding: '16px 24px 20px' }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--label-3)', marginBottom: 10 }}>
+                              Ваши Mini Apps ({miniapps.length})
+                            </div>
+                            <div className="adm-rows" style={{ border: '1px solid var(--separator)', borderRadius: 12, overflow: 'hidden' }}>
+                              {miniapps.map((app) => {
+                                const isBoundHere = boundApp?.id === app.id;
+                                return (
+                                  <div
+                                    key={app.id}
+                                    style={{
+                                      padding: '12px 14px',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      gap: 10,
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <div>
+                                      <div style={{ fontSize: 13.5, fontWeight: 600 }}>{app.title}</div>
+                                      <div style={{ fontSize: 12, color: 'var(--label-2)' }}>
+                                        {app.slug}.drendor.com · {app.template_id}
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={isBoundHere || bindingMiniAppId !== null}
+                                      onClick={() => handleBindMiniApp(selectedBot.id, app.id)}
+                                      className={`adm-btn adm-btn--sm ${isBoundHere ? '' : 'adm-btn--primary'}`}
+                                    >
+                                      {isBoundHere
+                                        ? 'Привязан к этому боту'
+                                        : bindingMiniAppId === app.id
+                                          ? 'Привязываем...'
+                                          : 'Привязать к боту'}
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })()}

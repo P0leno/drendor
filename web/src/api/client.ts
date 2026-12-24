@@ -813,6 +813,13 @@ export const api = {
     }
   },
 
+  async bindMiniAppToBot(botId: string, miniappId: string): Promise<{ ok: boolean }> {
+    return request<{ ok: boolean }>(`/api/v1/bots/${encodeURIComponent(botId)}/bind-miniapp`, {
+      method: 'POST',
+      body: JSON.stringify({ miniapp_id: miniappId }),
+    });
+  },
+
   async getMiniApps(): Promise<MiniAppItem[]> {
     const data = await request<any>('/api/v1/miniapps');
     const list = Array.isArray(data) ? data : data?.miniapps ?? [];

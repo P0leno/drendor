@@ -70,11 +70,16 @@ func TestAtomicStorePersistenceAndAnonRevShare(t *testing.T) {
 		t.Fatalf("expected full sender revealed, got: %+v", revealed)
 	}
 
-	// Re-open store from disk to verify atomic persistence
+	// Flush pending async writes and re-open store from disk to verify atomic persistence
+	if err := st.Flush(); err != nil {
+		t.Fatalf("flush: %v", err)
+	}
+	defer st.Close()
 	st2, err := Open(dir)
 	if err != nil {
 		t.Fatalf("reopen store: %v", err)
 	}
+	defer st2.Close()
 	ownerReloaded, ok := st2.GetUserByID(proOwner.ID)
 	if !ok {
 		t.Fatalf("owner missing after reopen")
