@@ -4254,8 +4254,8 @@ button, [role='button'], .adm-tab, .tpl-cat-chip {
   .miniapp-right-aside {
     width: 100% !important;
     border-left: 0 !important;
-    border-top: 1px solid var(--separator) !important;
-    max-height: 55dvh;
+    border-top: 0 !important;
+    max-height: none !important;
   }
 
   .studio-dock-floating {

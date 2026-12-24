@@ -101,16 +101,89 @@ const esc = (s: string | undefined) =>
 
 export function compileSiteBlocksToHtml(
   blocks: SiteBlock[],
-  opts: { brand: string; accent: string; surface: 'oled' | 'light' }
+  opts: {
+    brand: string;
+    accent: string;
+    surface: 'oled' | 'light';
+    cardStyle?: 'glass' | 'bento' | 'paper';
+    fx?: 'aurora' | 'snow' | 'grain' | 'clean';
+    radius?: 'sharp' | 'soft' | 'pill';
+    font?: 'sans' | 'display' | 'mono';
+    customCss?: string;
+  }
 ): string {
   const dark = opts.surface !== 'light';
-  const bg = dark ? '#080709' : '#f7f8fa';
-  const card = dark ? '#141216' : '#ffffff';
-  const subtle = dark ? '#1d1920' : '#f1f2f5';
+  const cardStyle = opts.cardStyle || 'glass';
+  const fx = opts.fx || 'aurora';
+  const radiusMode = opts.radius || 'soft';
+  const fontMode = opts.font || 'sans';
+  const accent = opts.accent || '#e11d48';
+
+  const bg =
+    cardStyle === 'paper'
+      ? dark
+        ? '#121010'
+        : '#f6f3ee'
+      : dark
+        ? '#080709'
+        : '#f5f6f8';
+  const card =
+    cardStyle === 'glass'
+      ? dark
+        ? 'rgba(255,255,255,0.06)'
+        : 'rgba(255,255,255,0.78)'
+      : cardStyle === 'paper'
+        ? dark
+          ? '#1a1716'
+          : '#fffdf9'
+        : dark
+          ? '#141216'
+          : '#ffffff';
+  const subtle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(11,11,14,0.05)';
   const ink = dark ? '#f5f2ef' : '#0b0b0e';
   const muted = dark ? '#a19aa0' : '#52525b';
-  const border = dark ? 'rgba(255,255,255,0.10)' : 'rgba(11,11,14,0.08)';
-  const accent = opts.accent || '#e11d48';
+  const border =
+    cardStyle === 'paper'
+      ? dark
+        ? 'rgba(255,244,230,0.14)'
+        : 'rgba(24,20,16,0.14)'
+      : dark
+        ? 'rgba(255,255,255,0.11)'
+        : 'rgba(11,11,14,0.08)';
+
+  const radCard = radiusMode === 'sharp' ? 10 : radiusMode === 'pill' ? 26 : 18;
+  const radBtn = radiusMode === 'sharp' ? 8 : radiusMode === 'pill' ? 999 : 13;
+  const glassCss =
+    cardStyle === 'glass'
+      ? 'backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 10px 28px rgba(0,0,0,0.18);'
+      : cardStyle === 'paper'
+        ? 'box-shadow:0 2px 0 rgba(0,0,0,0.06);'
+        : 'box-shadow:0 6px 20px rgba(0,0,0,0.10);';
+
+  const fontImport =
+    fontMode === 'display'
+      ? `<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;600;700&display=swap" rel="stylesheet" />`
+      : fontMode === 'mono'
+        ? `<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />`
+        : `<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />`;
+
+  const bodyFont =
+    fontMode === 'mono'
+      ? "'JetBrains Mono', ui-monospace, monospace"
+      : "'Onest', -apple-system, BlinkMacSystemFont, Inter, sans-serif";
+  const headFont =
+    fontMode === 'display'
+      ? "'Unbounded', 'Onest', sans-serif"
+      : bodyFont;
+
+  const fxCss =
+    fx === 'aurora'
+      ? `background-image:radial-gradient(ellipse 85% 45% at 50% -10%, ${accent}38, transparent 70%);`
+      : fx === 'grain'
+        ? `background-image:radial-gradient(${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'} 1px, transparent 1px);background-size:18px 18px;`
+        : fx === 'snow'
+          ? `background-image:radial-gradient(circle at 18% 12%, ${accent}26, transparent 42%),radial-gradient(circle at 86% 24%, rgba(255,255,255,0.12), transparent 36%);`
+          : '';
 
   const btnStyleCss = (st: 'solid' | 'outline' | 'glass' = 'solid') => {
     if (st === 'solid') return `background:${accent};color:#fff;border:1px solid ${accent};`;
@@ -194,6 +267,8 @@ export function compileSiteBlocksToHtml(
     })
     .join('\n');
 
+  const safeCustomCss = (opts.customCss || '').replace(/<\/style/gi, '');
+
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -201,29 +276,33 @@ export function compileSiteBlocksToHtml(
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>${esc(opts.brand)}</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+${fontImport}
 <style>
+:root{--accent:${accent};--bg:${bg};--card:${card};--ink:${ink};--muted:${muted};--border:${border};--radius:${radCard}px;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-body{margin:0;padding:16px 14px calc(24px + env(safe-area-inset-bottom,0px));background:${bg};color:${ink};font-family:-apple-system,BlinkMacSystemFont,'Onest',Inter,sans-serif;-webkit-font-smoothing:antialiased;}
+body{margin:0;min-height:100dvh;padding:16px 14px calc(28px + env(safe-area-inset-bottom,0px));background-color:${bg};${fxCss}color:${ink};font-family:${bodyFont};-webkit-font-smoothing:antialiased;}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;}
-.dot{width:8px;height:8px;border-radius:50%;background:${accent};}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;font-family:${headFont};}
+.dot{width:8px;height:8px;border-radius:50%;background:${accent};box-shadow:0 0 10px ${accent};}
 .blk{margin-bottom:14px;}
-.blk-hero{padding:20px 18px;border-radius:20px;background:${card};border:1px solid ${border};}
-.blk-card{padding:16px;border-radius:18px;background:${card};border:1px solid ${border};}
-.blk-banner{padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,${accent},#880b24);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.blk-hero{padding:20px 18px;border-radius:${radCard}px;background:${card};border:1px solid ${border};${glassCss}}
+.blk-card{padding:16px;border-radius:${radCard}px;background:${card};border:1px solid ${border};${glassCss}}
+.blk-banner{padding:16px 18px;border-radius:${radCard}px;background:linear-gradient(135deg,${accent},#4a0715);display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 12px 28px ${accent}33;}
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.04em;background:${subtle};color:${accent};margin-bottom:10px;}
-h1{margin:0 0 6px;font-size:21px;line-height:1.15;letter-spacing:-.02em;}
+h1{margin:0 0 6px;font-size:21px;line-height:1.18;letter-spacing:-.02em;font-family:${headFont};}
 .sub{margin:0 0 14px;font-size:13px;line-height:1.45;color:${muted};}
-.sec-title{font-size:13px;font-weight:700;margin-bottom:8px;color:${ink};}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:600;text-decoration:none;transition:transform 120ms ease;}
+.sec-title{font-size:13px;font-weight:700;margin-bottom:8px;color:${ink};font-family:${headFont};}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:${radBtn}px;font-size:13px;font-weight:600;text-decoration:none;transition:transform 120ms ease;}
 .btn:active{transform:scale(.97);}
-.btn-white{border:0;border-radius:10px;padding:8px 13px;background:#fff;color:#0b0b0e;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
-.item-card{padding:14px;border-radius:16px;background:${card};border:1px solid ${border};cursor:pointer;display:flex;flex-direction:column;gap:6px;}
+.btn-white{border:0;border-radius:${Math.min(radBtn, 14)}px;padding:9px 14px;background:#fff;color:#0b0b0e;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.item-card{padding:14px;border-radius:${Math.max(10, radCard - 2)}px;background:${card};border:1px solid ${border};${glassCss}cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform 120ms ease;}
+.item-card:active{transform:scale(.98);}
 .item-badge{align-self:flex-start;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;background:${subtle};color:${accent};}
 .item-title{font-size:13px;font-weight:600;line-height:1.3;}
 .item-price{font-size:15px;font-weight:800;color:${accent};}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:${ink};color:${bg};padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity 180ms ease;}
 .toast.show{opacity:1;}
+${safeCustomCss}
 </style>
 </head>
 <body>

@@ -279,6 +279,25 @@ export function buildAppleMiniAppHtml(opts: {
   const safeTitle = (opts.title || 'Drendor Mini App').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const fx = opts.style.fx || 'aurora';
   const cardStyle = opts.style.cardStyle || 'glass';
+  const radiusMode = opts.style.radius || 'soft';
+  const fontMode = opts.style.font || 'sans';
+  const radCard = radiusMode === 'sharp' ? '10px' : radiusMode === 'pill' ? '28px' : '22px';
+  const radBtn = radiusMode === 'sharp' ? '8px' : radiusMode === 'pill' ? '999px' : '14px';
+  const fontLink =
+    fontMode === 'display'
+      ? '<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;600;700&display=swap" rel="stylesheet"/>'
+      : fontMode === 'mono'
+        ? '<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>'
+        : '';
+  const bodyFontCss =
+    fontMode === 'mono'
+      ? '"JetBrains Mono", ui-monospace, monospace'
+      : '-apple-system,BlinkMacSystemFont,"SF Pro Text","Onest",system-ui,sans-serif';
+  const headFontCss =
+    fontMode === 'display'
+      ? '"Unbounded","Onest",sans-serif'
+      : bodyFontCss;
+  const safeCustomCss = (opts.style.customCss || '').replace(/<\/style/gi, '');
   const cfg = {
     theme: opts.style.theme,
     accent: opts.style.accent || '#c80e32',
@@ -299,6 +318,7 @@ export function buildAppleMiniAppHtml(opts: {
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <title>${safeTitle}</title>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
+${fontLink}
 <style>
 @property --gx{syntax:'<percentage>';initial-value:100%;inherits:true;}
 @property --gy{syntax:'<percentage>';initial-value:50%;inherits:true;}
@@ -334,7 +354,11 @@ export function buildAppleMiniAppHtml(opts: {
   --cta:#14191f;--cta-ink:#ffffff;--green:#1f7a36;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+html,body{margin:0;padding:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:${bodyFontCss};-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+h1,h2,.brand{font-family:${headFontCss};}
+.hero,.tile,.row-card,.btile{border-radius:${radCard};}
+.btn,.cta-btn,.buy-btn{border-radius:${radBtn};}
+${safeCustomCss}
 body{padding:0 16px calc(108px + env(safe-area-inset-bottom,0px));position:relative;}
 button,input{font-family:inherit;touch-action:manipulation;}
 

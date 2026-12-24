@@ -559,6 +559,8 @@ export interface MiniAppBuilderItem {
 
 export type MiniAppFxMode = 'aurora' | 'snow' | 'grain' | 'clean';
 export type MiniAppCardStyle = 'glass' | 'bento' | 'paper';
+export type MiniAppRadiusMode = 'sharp' | 'soft' | 'pill';
+export type MiniAppFontMode = 'sans' | 'display' | 'mono';
 
 export interface MiniAppStylePrefs {
   theme: 'oled' | 'light';
@@ -566,6 +568,9 @@ export interface MiniAppStylePrefs {
   dock: '3p1' | 'minimal';
   fx?: MiniAppFxMode;
   cardStyle?: MiniAppCardStyle;
+  radius?: MiniAppRadiusMode;
+  font?: MiniAppFontMode;
+  customCss?: string;
 }
 
 export interface BotCommandItem {

@@ -49,6 +49,61 @@ import { useToast } from '../context/ToastContext';
 
 type RightTab = 'blocks' | 'design' | 'ai' | 'domain';
 type StageMode = 'preview' | 'code';
+type BuilderMode = 'blocks' | 'template' | 'custom';
+type MobilePane = 'editor' | 'preview' | 'code';
+
+interface StylePreset {
+  id: string;
+  label: string;
+  swatch: string;
+  bg: string;
+  prefs: Partial<MiniAppStylePrefs>;
+}
+
+const MINIAPP_STYLE_PRESETS: StylePreset[] = [
+  {
+    id: 'oled_crimson',
+    label: 'OLED Crimson',
+    swatch: '#e11d48',
+    bg: '#080709',
+    prefs: { theme: 'oled', accent: '#e11d48', cardStyle: 'glass', fx: 'aurora', radius: 'soft', font: 'sans' },
+  },
+  {
+    id: 'apple_light',
+    label: 'Apple Light',
+    swatch: '#0071e3',
+    bg: '#f5f6f8',
+    prefs: { theme: 'light', accent: '#0071e3', cardStyle: 'bento', fx: 'clean', radius: 'soft', font: 'sans' },
+  },
+  {
+    id: 'paper_editorial',
+    label: 'Paper',
+    swatch: '#18181b',
+    bg: '#f6f3ee',
+    prefs: { theme: 'light', accent: '#18181b', cardStyle: 'paper', fx: 'clean', radius: 'sharp', font: 'display' },
+  },
+  {
+    id: 'cyber_violet',
+    label: 'Cyber Violet',
+    swatch: '#8b5cf6',
+    bg: '#090712',
+    prefs: { theme: 'oled', accent: '#8b5cf6', cardStyle: 'glass', fx: 'grain', radius: 'sharp', font: 'mono' },
+  },
+  {
+    id: 'emerald_luxe',
+    label: 'Emerald',
+    swatch: '#10b981',
+    bg: '#060c0a',
+    prefs: { theme: 'oled', accent: '#10b981', cardStyle: 'bento', fx: 'aurora', radius: 'pill', font: 'sans' },
+  },
+  {
+    id: 'sunset_gold',
+    label: 'Gold Luxe',
+    swatch: '#f59e0b',
+    bg: '#0c0905',
+    prefs: { theme: 'oled', accent: '#f59e0b', cardStyle: 'glass', fx: 'aurora', radius: 'soft', font: 'display' },
+  },
+];
 
 export const MiniAppsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -57,25 +112,36 @@ export const MiniAppsPage: React.FC = () => {
   const { pushToast } = useToast();
 
   const initialTemplateParam = (searchParams.get('template') || '').toLowerCase();
-  const initialArchetype: MiniAppTemplateId = BUILTIN_ARCHETYPE_IDS.has(initialTemplateParam)
+  const hasExplicitTemplate = BUILTIN_ARCHETYPE_IDS.has(initialTemplateParam);
+  const initialArchetype: MiniAppTemplateId = hasExplicitTemplate
     ? (initialTemplateParam as MiniAppTemplateId)
     : 'shop';
   const initialMeta = getArchetypeMeta(initialArchetype);
 
+  // Responsive mobile detection (< 960px switches to clean full-screen Editor / Preview / Code tabs)
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 960 : false
+  );
+  const [mobilePane, setMobilePane] = useState<MobilePane>('editor');
+  const [cssEditorOpen, setCssEditorOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsMobile(window.innerWidth < 960);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   // Studio layout state
-  const [rightTab, setRightTab] = useState<RightTab>('blocks');
+  const [rightTab, setRightTab] = useState<RightTab>(hasExplicitTemplate ? 'design' : 'blocks');
   const [stageMode, setStageMode] = useState<StageMode>('preview');
+  const [builderMode, setBuilderMode] = useState<BuilderMode>(hasExplicitTemplate ? 'template' : 'blocks');
   const [siteBlocks, setSiteBlocks] = useState<SiteBlock[]>(DEFAULT_SITE_BLOCKS);
 
   const handleBlocksChange = (next: SiteBlock[]) => {
     setSiteBlocks(next);
-    setCustomHtml(
-      compileSiteBlocksToHtml(next, {
-        brand: title || 'Drendor App',
-        accent: stylePrefs.accent || '#e11d48',
-        surface: stylePrefs.theme === 'light' ? 'light' : 'oled',
-      })
-    );
+    setBuilderMode('blocks');
+    setCustomHtml(null);
   };
 
   // Existing projects & bots
@@ -94,6 +160,9 @@ export const MiniAppsPage: React.FC = () => {
     dock: '3p1',
     fx: 'aurora',
     cardStyle: 'glass',
+    radius: 'soft',
+    font: 'sans',
+    customCss: '',
   });
   const [items, setItems] = useState<MiniAppBuilderItem[]>(() =>
     getDefaultItemsForArchetype(initialArchetype)
@@ -156,6 +225,21 @@ export const MiniAppsPage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [customSlug, domainMode, activeApp]);
 
+  const blocksHtml = useMemo(
+    () =>
+      compileSiteBlocksToHtml(siteBlocks, {
+        brand: title || 'Drendor App',
+        accent: stylePrefs.accent || '#e11d48',
+        surface: stylePrefs.theme === 'light' ? 'light' : 'oled',
+        cardStyle: stylePrefs.cardStyle || 'glass',
+        fx: stylePrefs.fx || 'aurora',
+        radius: stylePrefs.radius || 'soft',
+        font: stylePrefs.font || 'sans',
+        customCss: stylePrefs.customCss || '',
+      }),
+    [siteBlocks, title, stylePrefs]
+  );
+
   const visualHtml = useMemo(
     () =>
       buildAppleMiniAppHtml({
@@ -169,11 +253,17 @@ export const MiniAppsPage: React.FC = () => {
     [title, subtitle, ctaLabel, archetype, stylePrefs, items]
   );
 
-  const liveHtml = customHtml !== null ? customHtml : visualHtml;
+  const liveHtml =
+    builderMode === 'custom' && customHtml !== null
+      ? customHtml
+      : builderMode === 'blocks'
+        ? blocksHtml
+        : visualHtml;
 
   const handleSelectArchetype = (next: MiniAppTemplateId) => {
     const meta = getArchetypeMeta(next);
     setArchetype(next);
+    setBuilderMode('template');
     setCustomHtml(null);
     setTitle(meta.defaultTitle);
     setSubtitle(getDefaultSubtitleForArchetype(next));
@@ -185,6 +275,7 @@ export const MiniAppsPage: React.FC = () => {
     setActiveAppId(id);
     if (!id) {
       setCustomHtml(null);
+      setBuilderMode('blocks');
       return;
     }
     const app = miniapps.find((a) => a.id === id);
@@ -194,24 +285,39 @@ export const MiniAppsPage: React.FC = () => {
     const cfg = (app.config || {}) as Record<string, any>;
     if (cfg.subtitle) setSubtitle(String(cfg.subtitle));
     if (cfg.cta_label) setCtaLabel(String(cfg.cta_label));
-    if (cfg.theme === 'light' || cfg.theme === 'oled') {
-      setStylePrefs((p) => ({ ...p, theme: cfg.theme }));
-    }
-    if (cfg.accent) setStylePrefs((p) => ({ ...p, accent: String(cfg.accent) }));
-    if (cfg.dock === 'minimal' || cfg.dock === '3p1') {
-      setStylePrefs((p) => ({ ...p, dock: cfg.dock }));
-    }
-    if (cfg.fx === 'aurora' || cfg.fx === 'snow' || cfg.fx === 'grain' || cfg.fx === 'clean') {
-      setStylePrefs((p) => ({ ...p, fx: cfg.fx }));
-    }
-    if (cfg.cardStyle === 'glass' || cfg.cardStyle === 'bento' || cfg.cardStyle === 'paper') {
-      setStylePrefs((p) => ({ ...p, cardStyle: cfg.cardStyle }));
-    }
+    setStylePrefs((p) => ({
+      ...p,
+      theme: cfg.theme === 'light' || cfg.theme === 'oled' ? cfg.theme : p.theme,
+      accent: cfg.accent ? String(cfg.accent) : p.accent,
+      dock: cfg.dock === 'minimal' || cfg.dock === '3p1' ? cfg.dock : p.dock,
+      fx:
+        cfg.fx === 'aurora' || cfg.fx === 'snow' || cfg.fx === 'grain' || cfg.fx === 'clean'
+          ? cfg.fx
+          : p.fx,
+      cardStyle:
+        cfg.cardStyle === 'glass' || cfg.cardStyle === 'bento' || cfg.cardStyle === 'paper'
+          ? cfg.cardStyle
+          : p.cardStyle,
+      radius:
+        cfg.radius === 'sharp' || cfg.radius === 'soft' || cfg.radius === 'pill'
+          ? cfg.radius
+          : p.radius,
+      font:
+        cfg.font === 'sans' || cfg.font === 'display' || cfg.font === 'mono'
+          ? cfg.font
+          : p.font,
+      customCss: typeof cfg.customCss === 'string' ? cfg.customCss : '',
+    }));
     if (Array.isArray(cfg.items) && cfg.items.length > 0) {
       setItems(cfg.items as MiniAppBuilderItem[]);
     }
-    if (BUILTIN_ARCHETYPE_IDS.has(app.template_id)) {
+    if (Array.isArray(cfg.siteBlocks) && cfg.siteBlocks.length > 0) {
+      setSiteBlocks(cfg.siteBlocks as SiteBlock[]);
+      setBuilderMode('blocks');
+      setCustomHtml(null);
+    } else if (BUILTIN_ARCHETYPE_IDS.has(app.template_id)) {
       setArchetype(app.template_id);
+      setBuilderMode('template');
       setCustomHtml(null);
     }
   };
@@ -231,9 +337,15 @@ export const MiniAppsPage: React.FC = () => {
         dock: stylePrefs.dock,
         fx: stylePrefs.fx || 'aurora',
         cardStyle: stylePrefs.cardStyle || 'glass',
+        radius: stylePrefs.radius || 'soft',
+        font: stylePrefs.font || 'sans',
+        customCss: stylePrefs.customCss || '',
+        builderMode,
+        siteBlocks: builderMode === 'blocks' ? siteBlocks : undefined,
         items,
       };
-      const tplId: MiniAppTemplateId = customHtml !== null ? 'ai_custom' : archetype;
+      const isCompiledHtml = builderMode === 'blocks' || (builderMode === 'custom' && customHtml !== null);
+      const tplId: MiniAppTemplateId = isCompiledHtml ? 'ai_custom' : archetype;
 
       if (activeApp) {
         const res = await api.updateMiniApp(activeApp.id, {
@@ -241,7 +353,7 @@ export const MiniAppsPage: React.FC = () => {
           title: title.trim() || 'Mini App',
           template_id: tplId,
           config: configPayload,
-          html_content: customHtml !== null ? customHtml : '',
+          html_content: isCompiledHtml ? liveHtml : '',
         });
         setMiniapps((prev) => prev.map((x) => (x.id === activeApp.id ? res.miniapp : x)));
         pushToast(`Обновлено на ${res.public_url}`);
@@ -252,7 +364,7 @@ export const MiniAppsPage: React.FC = () => {
           template_id: tplId,
           custom_subdomain: domainMode === 'custom' ? customSlug.trim().toLowerCase() : undefined,
           config: configPayload,
-          html_content: customHtml !== null ? customHtml : undefined,
+          html_content: isCompiledHtml ? liveHtml : undefined,
         });
         setMiniapps((prev) => [res.miniapp, ...prev]);
         setActiveAppId(res.miniapp.id);
@@ -295,33 +407,35 @@ export const MiniAppsPage: React.FC = () => {
     : 'app-live.drendor.com';
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--bg)' }}>
+    <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--bg)' }}>
       {/* ================================================================= */}
-      {/* 1. CLEAN 54px STUDIO TOP BAR                                      */}
+      {/* 1. CLEAN STUDIO TOP BAR (ADAPTIVE DESKTOP + MOBILE)               */}
       {/* ================================================================= */}
       <header
         className="apple-glass ide-topbar-mobile"
         style={{
           height: 54,
-          padding: '0 16px',
+          padding: isMobile ? '0 10px' : '0 16px',
           border: 'none',
           borderBottom: '0.5px solid var(--separator)',
-          display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
+          display: isMobile ? 'flex' : 'grid',
+          gridTemplateColumns: isMobile ? undefined : '1fr auto 1fr',
+          justifyContent: isMobile ? 'space-between' : undefined,
           alignItems: 'center',
-          gap: 12,
+          gap: isMobile ? 8 : 12,
           flexShrink: 0,
           zIndex: 30,
         }}
       >
         {/* Left: Back + Project Picker */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 10, minWidth: 0, flex: isMobile ? 1 : undefined }}>
           <Link
             to={user ? '/panel' : '/'}
             className="btn-pill btn-glass btn-pill-sm"
-            style={{ minHeight: 34, padding: '0 12px', fontSize: 12.5 }}
+            style={{ minHeight: 34, padding: isMobile ? '0 10px' : '0 12px', fontSize: 12.5, flexShrink: 0 }}
+            aria-label="Назад"
           >
-            <ArrowLeft size={14} /> {user ? 'Панель' : 'Назад'}
+            <ArrowLeft size={14} /> {!isMobile && (user ? 'Панель' : 'Назад')}
           </Link>
 
           <select
@@ -332,8 +446,10 @@ export const MiniAppsPage: React.FC = () => {
             style={{
               minHeight: 34,
               height: 34,
-              maxWidth: 210,
-              padding: '0 12px',
+              maxWidth: isMobile ? '100%' : 210,
+              flex: isMobile ? 1 : undefined,
+              minWidth: 0,
+              padding: '0 10px',
               borderRadius: 999,
               fontSize: 12.5,
               fontWeight: 650,
@@ -349,43 +465,47 @@ export const MiniAppsPage: React.FC = () => {
           </select>
         </div>
 
-        {/* Center: Apple Segmented Preview | HTML Code Toggle */}
-        <div className="apple-segmented apple-segmented--pill" role="group" aria-label="Режим сцены Mini App">
-          <button
-            type="button"
-            className="apple-segmented-btn"
-            aria-pressed={stageMode === 'preview'}
-            onClick={() => setStageMode('preview')}
-            style={{ minHeight: 28, padding: '0 13px', fontSize: 12 }}
-          >
-            <Smartphone size={13} /> Превью
-          </button>
-          <button
-            type="button"
-            className="apple-segmented-btn"
-            aria-pressed={stageMode === 'code'}
-            onClick={() => setStageMode('code')}
-            style={{ minHeight: 28, padding: '0 13px', fontSize: 12 }}
-          >
-            <Code2 size={13} /> Код HTML
-          </button>
-        </div>
+        {/* Center (Desktop): Apple Segmented Preview | HTML Code Toggle */}
+        {!isMobile && (
+          <div className="apple-segmented apple-segmented--pill" role="group" aria-label="Режим сцены Mini App">
+            <button
+              type="button"
+              className="apple-segmented-btn"
+              aria-pressed={stageMode === 'preview'}
+              onClick={() => setStageMode('preview')}
+              style={{ minHeight: 28, padding: '0 13px', fontSize: 12 }}
+            >
+              <Smartphone size={13} /> Превью
+            </button>
+            <button
+              type="button"
+              className="apple-segmented-btn"
+              aria-pressed={stageMode === 'code'}
+              onClick={() => setStageMode('code')}
+              style={{ minHeight: 28, padding: '0 13px', fontSize: 12 }}
+            >
+              <Code2 size={13} /> Код HTML
+            </button>
+          </div>
+        )}
 
         {/* Right: Theme Toggle + Publish CTA */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title="Переключить тему студии"
-            className="apple-icon-btn"
-            style={{ width: 34, height: 34, minWidth: 34, minHeight: 34 }}
-          >
-            {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, flexShrink: 0 }}>
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title="Переключить тему студии"
+              className="apple-icon-btn"
+              style={{ width: 34, height: 34, minWidth: 34, minHeight: 34 }}
+            >
+              {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
+            </button>
+          )}
 
           {!user ? (
-            <Link to="/login" className="btn-pill btn-crimson btn-pill-sm" style={{ height: 34, fontSize: 12.5 }}>
-              Войти для публикации
+            <Link to="/login" className="btn-pill btn-crimson btn-pill-sm" style={{ height: 34, fontSize: 12 }}>
+              {isMobile ? 'Войти' : 'Войти для публикации'}
             </Link>
           ) : (
             <button
@@ -393,14 +513,16 @@ export const MiniAppsPage: React.FC = () => {
               disabled={publishing}
               onClick={handlePublishOrSave}
               className="btn-pill btn-crimson btn-pill-sm"
-              style={{ height: 34, padding: '0 15px', fontSize: 12.5 }}
+              style={{ height: 34, padding: isMobile ? '0 12px' : '0 15px', fontSize: 12.5 }}
             >
               <Save size={14} />
               <span>
                 {publishing
-                  ? 'Публикуем...'
+                  ? '...'
                   : activeApp
-                  ? 'Обновить'
+                  ? 'Сохранить'
+                  : isMobile
+                  ? 'Опубл.'
                   : 'Опубликовать'}
               </span>
             </button>
@@ -408,11 +530,61 @@ export const MiniAppsPage: React.FC = () => {
         </div>
       </header>
 
+      {/* Mobile Mode Bar: Full-Screen Editor | Live Preview | HTML Code */}
+      {isMobile && (
+        <div
+          style={{
+            padding: '8px 10px',
+            borderBottom: '0.5px solid var(--separator)',
+            background: 'var(--bg-elevated)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            flexShrink: 0,
+          }}
+        >
+          <div className="apple-segmented apple-segmented--pill" style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
+            {(
+              [
+                { id: 'editor' as const, label: 'Редактор' },
+                { id: 'preview' as const, label: 'Превью' },
+                { id: 'code' as const, label: 'Код' },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className="apple-segmented-btn"
+                aria-pressed={mobilePane === m.id}
+                onClick={() => {
+                  setMobilePane(m.id);
+                  if (m.id === 'preview') setStageMode('preview');
+                  if (m.id === 'code') setStageMode('code');
+                }}
+                style={{ minHeight: 32, padding: '0 8px', fontSize: 12.5, fontWeight: 600 }}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title="Переключить тему студии"
+            className="apple-icon-btn"
+            style={{ width: 34, height: 34, minWidth: 34, minHeight: 34, flexShrink: 0 }}
+          >
+            {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
+          </button>
+        </div>
+      )}
+
       {/* ================================================================= */}
-      {/* 2. MAIN WORKSPACE: IPHONE PREVIEW STAGE + 404px RIGHT IDE PANEL   */}
+      {/* 2. MAIN WORKSPACE: IPHONE PREVIEW STAGE + RIGHT IDE PANEL         */}
       {/* ================================================================= */}
-      <div className="miniapp-studio-body" style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      <div className="miniapp-studio-body" style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
         {/* CENTER STAGE */}
+        {(!isMobile || mobilePane !== 'editor') && (
         <div
           className="studio-canvas-bg"
           style={{
@@ -422,20 +594,20 @@ export const MiniAppsPage: React.FC = () => {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: stageMode === 'code' ? 18 : '16px 20px',
+            padding: stageMode === 'code' ? (isMobile ? 10 : 18) : isMobile ? '10px 10px 14px' : '16px 20px',
             overflow: 'hidden',
             position: 'relative',
           }}
         >
-          {stageMode === 'preview' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, maxHeight: '100%' }}>
+          {(isMobile ? mobilePane === 'preview' : stageMode === 'preview') ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, maxHeight: '100%', width: '100%' }}>
               {/* Minimalist Titanium iPhone Frame */}
               <div
                 style={{
-                  width: 368,
-                  height: 'min(736px, calc(100vh - 122px))',
-                  borderRadius: 46,
-                  padding: 10,
+                  width: isMobile ? 'min(368px, 100%)' : 368,
+                  height: isMobile ? 'calc(100dvh - 172px)' : 'min(736px, calc(100vh - 122px))',
+                  borderRadius: isMobile ? 28 : 46,
+                  padding: isMobile ? 6 : 10,
                   background: '#111113',
                   border: '2px solid rgba(255,255,255,0.12)',
                   boxShadow: '0 28px 72px rgba(0, 0, 0, 0.34)',
@@ -576,7 +748,10 @@ export const MiniAppsPage: React.FC = () => {
               </div>
               <textarea
                 value={liveHtml}
-                onChange={(e) => setCustomHtml(e.target.value)}
+                onChange={(e) => {
+                  setCustomHtml(e.target.value);
+                  setBuilderMode('custom');
+                }}
                 spellCheck={false}
                 style={{
                   flex: 1,
@@ -595,19 +770,22 @@ export const MiniAppsPage: React.FC = () => {
             </div>
           )}
         </div>
+        )}
 
         {/* ================================================================= */}
-        {/* 3. RIGHT IDE PANEL (404px · REFRACTIVE LIQUID GLASS)              */}
+        {/* 3. RIGHT IDE PANEL (416px DESKTOP / 100% MOBILE)                  */}
         {/* ================================================================= */}
+        {(!isMobile || mobilePane === 'editor') && (
         <aside
           className="glass-panel miniapp-right-aside"
           style={{
-            width: 404,
+            width: isMobile ? '100%' : 416,
             flexShrink: 0,
-            borderLeft: '0.5px solid var(--separator)',
+            borderLeft: isMobile ? 'none' : '0.5px solid var(--separator)',
             display: 'flex',
             flexDirection: 'column',
             minHeight: 0,
+            flex: isMobile ? 1 : undefined,
           }}
         >
           {/* Clean Underline Sidebar Tabs */}
@@ -615,8 +793,8 @@ export const MiniAppsPage: React.FC = () => {
             {(
               [
                 { id: 'blocks' as const, label: 'Блоки' },
-                { id: 'design' as const, label: 'Дизайн' },
-                { id: 'ai' as const, label: 'ИИ-Вёрстка' },
+                { id: 'design' as const, label: 'Стиль' },
+                { id: 'ai' as const, label: 'ИИ' },
                 { id: 'domain' as const, label: 'Домен' },
               ] as const
             ).map((t) => {
@@ -664,7 +842,7 @@ export const MiniAppsPage: React.FC = () => {
                 gap: 16,
               }}
             >
-              {customHtml !== null && (
+              {builderMode === 'custom' && customHtml !== null && (
                 <div
                   style={{
                     padding: '10px 12px',
@@ -679,10 +857,13 @@ export const MiniAppsPage: React.FC = () => {
                     gap: 8,
                   }}
                 >
-                  <span>Активна кастомная ИИ-вёрстка</span>
+                  <span>Активен свой HTML / ИИ-код</span>
                   <button
                     type="button"
-                    onClick={() => setCustomHtml(null)}
+                    onClick={() => {
+                      setCustomHtml(null);
+                      setBuilderMode('blocks');
+                    }}
                     style={{
                       border: 'none',
                       background: 'transparent',
@@ -693,10 +874,75 @@ export const MiniAppsPage: React.FC = () => {
                       textDecoration: 'underline',
                     }}
                   >
-                    Сбросить
+                    К блокам
                   </button>
                 </div>
               )}
+
+              {/* One-Tap Visual Style Presets */}
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--label-3)' }}>
+                    Готовые стили (1 клик)
+                  </span>
+                  <span style={{ fontSize: 11, color: 'var(--label-3)' }}>
+                    {builderMode === 'blocks' ? 'Блоки' : builderMode === 'template' ? 'Шаблон' : 'HTML'}
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 7 }}>
+                  {MINIAPP_STYLE_PRESETS.map((pr) => {
+                    const active =
+                      stylePrefs.theme === pr.prefs.theme &&
+                      stylePrefs.accent.toLowerCase() === (pr.prefs.accent || '').toLowerCase() &&
+                      (stylePrefs.cardStyle || 'glass') === pr.prefs.cardStyle;
+                    return (
+                      <button
+                        key={pr.id}
+                        type="button"
+                        onClick={() => {
+                          setStylePrefs((p) => ({ ...p, ...pr.prefs }));
+                          if (builderMode === 'custom') {
+                            setBuilderMode('blocks');
+                            setCustomHtml(null);
+                          }
+                        }}
+                        style={{
+                          padding: '8px 8px',
+                          borderRadius: 12,
+                          border: active ? `1.5px solid ${pr.swatch}` : '1px solid var(--separator-strong)',
+                          background: 'var(--fill-2)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          gap: 6,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, width: '100%' }}>
+                          <span
+                            style={{
+                              width: 18,
+                              height: 18,
+                              borderRadius: 6,
+                              background: pr.bg,
+                              border: '1px solid rgba(128,128,128,0.3)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: pr.swatch }} />
+                          </span>
+                          <span style={{ fontSize: 11, fontWeight: active ? 750 : 600, color: 'var(--label)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {pr.label}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* Archetype Selector — 10 Built-in Formats */}
               <div>
@@ -857,12 +1103,12 @@ export const MiniAppsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Accent Swatches */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              {/* Accent Swatches + Custom Color Picker */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
                   Акцентный цвет
                 </span>
-                <div style={{ display: 'flex', gap: 7 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {MINIAPP_ACCENT_SWATCHES.map((sw) => {
                     const active = stylePrefs.accent.toLowerCase() === sw.hex.toLowerCase();
                     return (
@@ -883,7 +1129,129 @@ export const MiniAppsPage: React.FC = () => {
                       />
                     );
                   })}
+                  <input
+                    type="color"
+                    aria-label="Свой акцентный цвет"
+                    title="Выбрать любой цвет"
+                    value={stylePrefs.accent}
+                    onChange={(e) => setStylePrefs((p) => ({ ...p, accent: e.target.value }))}
+                    style={{
+                      width: 24,
+                      height: 24,
+                      padding: 0,
+                      border: '1px solid var(--separator-strong)',
+                      borderRadius: '50%',
+                      background: 'transparent',
+                      cursor: 'pointer',
+                    }}
+                  />
                 </div>
+              </div>
+
+              {/* Corner Radius + Typography */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-muted)', marginBottom: 6 }}>
+                    Скругление
+                  </div>
+                  <div className="apple-segmented" style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                    {(
+                      [
+                        { id: 'sharp' as const, label: 'Остр.' },
+                        { id: 'soft' as const, label: 'Мягк.' },
+                        { id: 'pill' as const, label: 'Капс.' },
+                      ] as const
+                    ).map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className="apple-segmented-btn"
+                        aria-pressed={(stylePrefs.radius || 'soft') === r.id}
+                        onClick={() => setStylePrefs((p) => ({ ...p, radius: r.id }))}
+                        style={{ minHeight: 30, padding: '0 4px', fontSize: 11 }}
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-muted)', marginBottom: 6 }}>
+                    Шрифт
+                  </div>
+                  <div className="apple-segmented" style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                    {(
+                      [
+                        { id: 'sans' as const, label: 'Sans' },
+                        { id: 'display' as const, label: 'Displ.' },
+                        { id: 'mono' as const, label: 'Mono' },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        className="apple-segmented-btn"
+                        aria-pressed={(stylePrefs.font || 'sans') === f.id}
+                        onClick={() => setStylePrefs((p) => ({ ...p, font: f.id }))}
+                        style={{ minHeight: 30, padding: '0 4px', fontSize: 11 }}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Collapsible Custom CSS Editor */}
+              <div
+                style={{
+                  borderRadius: 12,
+                  border: '1px solid var(--separator-strong)',
+                  background: 'var(--fill-2)',
+                  overflow: 'hidden',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setCssEditorOpen((v) => !v)}
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--label)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: 12,
+                    fontWeight: 650,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>Свой CSS (стилизация)</span>
+                  <span style={{ fontSize: 11, color: 'var(--label-3)' }}>
+                    {cssEditorOpen ? 'Скрыть' : stylePrefs.customCss ? 'Активен' : 'Открыть'}
+                  </span>
+                </button>
+                {cssEditorOpen && (
+                  <div style={{ padding: '0 10px 10px' }}>
+                    <textarea
+                      rows={4}
+                      spellCheck={false}
+                      className="soar-textarea"
+                      style={{
+                        fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace',
+                        fontSize: 11.5,
+                        padding: '8px 10px',
+                        resize: 'vertical',
+                      }}
+                      placeholder={'.blk-hero { border-color: var(--accent); }\nh1 { font-size: 24px; }'}
+                      value={stylePrefs.customCss || ''}
+                      onChange={(e) => setStylePrefs((p) => ({ ...p, customCss: e.target.value }))}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Core Texts */}
@@ -1031,8 +1399,10 @@ export const MiniAppsPage: React.FC = () => {
               currentHtml={liveHtml}
               onBuiltHtml={({ html, suggestedName }) => {
                 setCustomHtml(html);
+                setBuilderMode('custom');
                 if (suggestedName) setTitle(suggestedName);
                 setStageMode('preview');
+                if (isMobile) setMobilePane('preview');
               }}
               onOpenDomainTab={() => setRightTab('domain')}
             />
@@ -1273,6 +1643,7 @@ export const MiniAppsPage: React.FC = () => {
             </div>
           )}
         </aside>
+        )}
       </div>
     </div>
   );
