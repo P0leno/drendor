@@ -37,6 +37,11 @@
 		reverse_proxy drendor-server:18095
 	}
 
+	@immutable_static {
+		path /assets/* /fonts/* /brand/*
+	}
+	header @immutable_static Cache-Control "public, max-age=31536000, immutable"
+
 	handle {
 		root * /srv/web
 		try_files {path} /index.html

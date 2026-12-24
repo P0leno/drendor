@@ -46,11 +46,12 @@ type dbSnapshot struct {
 }
 
 type Store struct {
-	mu            sync.RWMutex
-	filePath      string
-	dataDir       string
-	db            dbSnapshot
-	endUserCounts map[string]int
+	mu               sync.RWMutex
+	filePath         string
+	dataDir          string
+	db               dbSnapshot
+	endUserCounts    map[string]int
+	endUsersByBot    map[string]map[string]*BotEndUser
 
 	flushCh chan struct{}
 	stopCh  chan struct{}
@@ -98,9 +99,30 @@ func Open(dataDir string) (*Store, error) {
 
 func (s *Store) rebuildEndUserCountsLocked() {
 	s.endUserCounts = make(map[string]int, len(s.db.Bots))
-	for _, eu := range s.db.BotEndUsers {
+	s.endUsersByBot = make(map[string]map[string]*BotEndUser, len(s.db.Bots))
+	for k, eu := range s.db.BotEndUsers {
+		s.endUserCounts[eu.BotID]++
+		if s.endUsersByBot[eu.BotID] == nil {
+			s.endUsersByBot[eu.BotID] = make(map[string]*BotEndUser)
+		}
+		s.endUsersByBot[eu.BotID][k] = eu
+	}
+}
+
+func (s *Store) indexEndUserLocked(key string, eu *BotEndUser) {
+	if s.endUsersByBot == nil {
+		s.endUsersByBot = make(map[string]map[string]*BotEndUser)
+	}
+	if s.endUsersByBot[eu.BotID] == nil {
+		s.endUsersByBot[eu.BotID] = make(map[string]*BotEndUser)
+	}
+	if _, existed := s.endUsersByBot[eu.BotID][key]; !existed {
+		if s.endUserCounts == nil {
+			s.endUserCounts = make(map[string]int)
+		}
 		s.endUserCounts[eu.BotID]++
 	}
+	s.endUsersByBot[eu.BotID][key] = eu
 }
 
 func (s *Store) backgroundLoop() {
@@ -929,11 +951,13 @@ func (s *Store) DeleteBot(botID string) error {
 		return ErrNotFound
 	}
 	delete(s.db.Bots, botID)
-	for k, eu := range s.db.BotEndUsers {
-		if eu.BotID == botID {
+	if bucket, ok := s.endUsersByBot[botID]; ok {
+		for k := range bucket {
 			delete(s.db.BotEndUsers, k)
 		}
+		delete(s.endUsersByBot, botID)
 	}
+	delete(s.endUserCounts, botID)
 	for k, m := range s.db.AnonMessages {
 		if m.BotID == botID {
 			delete(s.db.AnonMessages, k)
@@ -978,10 +1002,7 @@ func (s *Store) TouchBotEndUser(botID string, tgID int64, username, firstName, l
 			},
 		}
 		s.db.BotEndUsers[key] = eu
-		if s.endUserCounts == nil {
-			s.endUserCounts = make(map[string]int)
-		}
-		s.endUserCounts[botID]++
+		s.indexEndUserLocked(key, eu)
 		if b, ok := s.db.Bots[botID]; ok {
 			b.Stats.TotalUsers = s.endUserCounts[botID]
 		}
@@ -1068,9 +1089,16 @@ func (s *Store) ListBotEndUsers(botID string) []BotEndUser {
 	defer s.mu.RUnlock()
 
 	var out []BotEndUser
-	for _, eu := range s.db.BotEndUsers {
-		if eu.BotID == botID {
+	if bucket, ok := s.endUsersByBot[botID]; ok {
+		out = make([]BotEndUser, 0, len(bucket))
+		for _, eu := range bucket {
 			out = append(out, cloneEndUser(eu))
+		}
+	} else {
+		for _, eu := range s.db.BotEndUsers {
+			if eu.BotID == botID {
+				out = append(out, cloneEndUser(eu))
+			}
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {

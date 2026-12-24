@@ -48,6 +48,8 @@ type Manager struct {
 	updateSem  chan struct{}
 	userLocksM sync.Mutex
 	userLocks  map[string]*userLockEntry
+	clientsMu  sync.RWMutex
+	clients    map[string]*tg.Client
 	rootCtx    context.Context
 	stopRoot   context.CancelFunc
 }
@@ -69,7 +71,26 @@ func NewManager(cfg *config.Config, st *store.Store, factory func(token string) 
 		simStates:     make(map[string]simStateEntry),
 		updateSem:     make(chan struct{}, 64),
 		userLocks:     make(map[string]*userLockEntry),
+		clients:       make(map[string]*tg.Client),
 	}
+}
+
+func (m *Manager) getClient(token string) *tg.Client {
+	token = strings.TrimSpace(token)
+	m.clientsMu.RLock()
+	c, ok := m.clients[token]
+	m.clientsMu.RUnlock()
+	if ok && c != nil {
+		return c
+	}
+	m.clientsMu.Lock()
+	defer m.clientsMu.Unlock()
+	if c, ok = m.clients[token]; ok && c != nil {
+		return c
+	}
+	c = m.clientFactory(token)
+	m.clients[token] = c
+	return c
 }
 
 func (m *Manager) acquireUserLock(key string) *userLockEntry {
@@ -339,7 +360,7 @@ func (m *Manager) HandleWebhookUpdate(ctx context.Context, botID, secretHeader s
 	if bot.WebhookSecret != "" && secretHeader != "" && secretHeader != bot.WebhookSecret {
 		return store.ErrUnauthorized
 	}
-	client := m.clientFactory(bot.Token)
+	client := m.getClient(bot.Token)
 	m.processTelegramUpdate(ctx, botID, client, upd)
 	return nil
 }
@@ -1323,7 +1344,7 @@ func (m *Manager) BroadcastAdCampaign(ctx context.Context, adID string) (int, in
 				sent++
 				continue
 			}
-			client := m.clientFactory(bot.Token)
+			client := m.getClient(bot.Token)
 			cctx, cancel := context.WithTimeout(runCtx, 8*time.Second)
 			_, err := client.SendMessage(cctx, tg.SendMessageParams{
 				ChatID:      eu.TGID,
@@ -1373,7 +1394,7 @@ func (m *Manager) SendDirectMessageToEndUser(ctx context.Context, botID string, 
 	if m.cfg.DisableTelegramNetwork || bot.Token == "" {
 		return true, nil
 	}
-	client := m.clientFactory(bot.Token)
+	client := m.getClient(bot.Token)
 	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	_, err := client.SendMessage(cctx, tg.SendMessageParams{
@@ -1427,7 +1448,7 @@ func (m *Manager) BroadcastToBotUsers(ctx context.Context, botID, text, photoURL
 	}
 	totalMatched = len(matched)
 
-	client := m.clientFactory(bot.Token)
+	client := m.getClient(bot.Token)
 	deliver := func(runCtx context.Context) (int, error) {
 		delivered := 0
 		for _, eu := range matched {
