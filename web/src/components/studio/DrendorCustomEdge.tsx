@@ -5,8 +5,7 @@ import {
   EdgeProps,
   getBezierPath,
   getStraightPath,
-  useEdges,
-  useNodes,
+  useReactFlow,
 } from '@xyflow/react';
 import { EdgePathStyle } from '../../api/types';
 import { computeSmartEdgePath, ObstacleBox } from './edgeRouter';
@@ -35,8 +34,7 @@ export const DrendorCustomEdge: React.FC<EdgeProps<DrendorRFEdge>> = ({
   data,
   selected,
 }) => {
-  const nodes = useNodes();
-  const edges = useEdges();
+  const rf = useReactFlow();
 
   const color = data?.color || '#E11D48';
   const pathStyle: EdgePathStyle = data?.pathStyle || 'smoothstep';
@@ -66,7 +64,7 @@ export const DrendorCustomEdge: React.FC<EdgeProps<DrendorRFEdge>> = ({
       });
     }
 
-    const obstacles: ObstacleBox[] = nodes.map((n) => ({
+    const obstacles: ObstacleBox[] = rf.getNodes().map((n) => ({
       id: n.id,
       x: n.position.x,
       y: n.position.y,
@@ -74,7 +72,7 @@ export const DrendorCustomEdge: React.FC<EdgeProps<DrendorRFEdge>> = ({
       height: n.measured?.height || 176,
     }));
 
-    const siblingEdges = edges.filter((e) => e.source === source);
+    const siblingEdges = rf.getEdges().filter((e) => e.source === source);
     const laneIndex = Math.max(
       0,
       siblingEdges.findIndex((e) => e.id === id)
@@ -103,8 +101,7 @@ export const DrendorCustomEdge: React.FC<EdgeProps<DrendorRFEdge>> = ({
     sourcePosition,
     targetPosition,
     pathStyle,
-    nodes,
-    edges,
+    rf,
   ]);
 
   const markerId = `drendor-arrow-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;

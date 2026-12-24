@@ -24,7 +24,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'react-vendor': ['react', 'react-dom', 'react/jsx-runtime', 'react-router-dom'],
           xyflow: ['@xyflow/react'],
           lucide: ['lucide-react'],
           qrcode: ['qrcode'],
