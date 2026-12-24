@@ -37,11 +37,17 @@ import {
   MINIAPP_ARCHETYPES,
 } from '../components/miniapp/appleMiniAppPreview';
 import { MiniAppAICopilot } from '../components/miniapp/MiniAppAICopilot';
+import {
+  compileSiteBlocksToHtml,
+  DEFAULT_SITE_BLOCKS,
+  MiniAppBlockBuilder,
+  SiteBlock,
+} from '../components/miniapp/MiniAppBlockBuilder';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
-type RightTab = 'design' | 'ai' | 'domain';
+type RightTab = 'blocks' | 'design' | 'ai' | 'domain';
 type StageMode = 'preview' | 'code';
 
 export const MiniAppsPage: React.FC = () => {
@@ -57,8 +63,20 @@ export const MiniAppsPage: React.FC = () => {
   const initialMeta = getArchetypeMeta(initialArchetype);
 
   // Studio layout state
-  const [rightTab, setRightTab] = useState<RightTab>('design');
+  const [rightTab, setRightTab] = useState<RightTab>('blocks');
   const [stageMode, setStageMode] = useState<StageMode>('preview');
+  const [siteBlocks, setSiteBlocks] = useState<SiteBlock[]>(DEFAULT_SITE_BLOCKS);
+
+  const handleBlocksChange = (next: SiteBlock[]) => {
+    setSiteBlocks(next);
+    setCustomHtml(
+      compileSiteBlocksToHtml(next, {
+        brand: title || 'Drendor App',
+        accent: stylePrefs.accent || '#e11d48',
+        surface: stylePrefs.theme === 'light' ? 'light' : 'oled',
+      })
+    );
+  };
 
   // Existing projects & bots
   const [miniapps, setMiniapps] = useState<MiniAppItem[]>([]);
@@ -393,7 +411,7 @@ export const MiniAppsPage: React.FC = () => {
       {/* ================================================================= */}
       {/* 2. MAIN WORKSPACE: IPHONE PREVIEW STAGE + 404px RIGHT IDE PANEL   */}
       {/* ================================================================= */}
-      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      <div className="miniapp-studio-body" style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {/* CENTER STAGE */}
         <div
           className="studio-canvas-bg"
@@ -582,7 +600,7 @@ export const MiniAppsPage: React.FC = () => {
         {/* 3. RIGHT IDE PANEL (404px · REFRACTIVE LIQUID GLASS)              */}
         {/* ================================================================= */}
         <aside
-          className="glass-panel"
+          className="glass-panel miniapp-right-aside"
           style={{
             width: 404,
             flexShrink: 0,
@@ -596,6 +614,7 @@ export const MiniAppsPage: React.FC = () => {
           <nav className="adm-tabs adm-tabs--sidebar" role="tablist" aria-label="Настройки Mini App">
             {(
               [
+                { id: 'blocks' as const, label: 'Блоки' },
                 { id: 'design' as const, label: 'Дизайн' },
                 { id: 'ai' as const, label: 'ИИ-Вёрстка' },
                 { id: 'domain' as const, label: 'Домен' },
@@ -616,6 +635,22 @@ export const MiniAppsPage: React.FC = () => {
               );
             })}
           </nav>
+
+          {/* TAB 0: VISUAL WEBSITE BLOCK BUILDER (Tilda/Framer-style) */}
+          {rightTab === 'blocks' && (
+            <div
+              style={{
+                flex: 1,
+                overflowY: 'auto',
+                padding: '14px 14px 28px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+              }}
+            >
+              <MiniAppBlockBuilder blocks={siteBlocks} onChange={handleBlocksChange} />
+            </div>
+          )}
 
           {/* TAB 1: VISUAL DESIGN BUILDER */}
           {rightTab === 'design' && (

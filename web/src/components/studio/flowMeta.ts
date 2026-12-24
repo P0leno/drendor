@@ -587,10 +587,65 @@ export function createDefaultFlowNode(
   }
 }
 
+export const VIBRANT_EDGE_PALETTE = [
+  '#E11D48', // Signal Crimson
+  '#0EA5E9', // Vivid Sky
+  '#10B981', // Emerald
+  '#8B5CF6', // Violet
+  '#F59E0B', // Amber
+  '#EC4899', // Rose Pink
+  '#14B8A6', // Teal
+  '#3B82F6', // Sapphire
+];
+
 /**
- * Clean BFS Left-to-Right Layered Auto-Layout with dynamic height calculation (zero overlaps!)
+ * Smart Edge Colorizer & Beautifier:
+ * Assigns distinct vibrant colors per branch & semantic handle (paid/yes/no/buttons)
+ * and sets smooth bezier curves with crisp width.
  */
-export function computeBfsAutoLayout(flow: FlowGraph): FlowGraph {
+export function beautifyAndColorEdges(flow: FlowGraph): FlowGraph {
+  const sourceCounters: Record<string, number> = {};
+  const coloredEdges: FlowEdge[] = flow.edges.map((edge, idx) => {
+    const h = (edge.sourceHandle || 'out').toLowerCase();
+    let color: string;
+    let animated = Boolean(edge.animated);
+
+    if (h === 'yes' || h === 'paid' || h === 'win') {
+      color = '#10B981';
+      animated = true;
+    } else if (h === 'no' || h === 'cancel' || h === 'err') {
+      color = '#F43F5E';
+    } else if (h === 'empty' || h === 'lose') {
+      color = '#F59E0B';
+    } else if (h.startsWith('btn:')) {
+      const k = sourceCounters[edge.source] ?? 0;
+      sourceCounters[edge.source] = k + 1;
+      color = VIBRANT_EDGE_PALETTE[k % VIBRANT_EDGE_PALETTE.length];
+    } else {
+      color = VIBRANT_EDGE_PALETTE[idx % VIBRANT_EDGE_PALETTE.length];
+      if (idx === 0) animated = true;
+    }
+
+    return {
+      ...edge,
+      color,
+      pathStyle: 'bezier',
+      strokeWidth: 2.5,
+      animated,
+    };
+  });
+
+  return { ...flow, edges: coloredEdges };
+}
+
+/**
+ * Clean BFS Layered Auto-Layout with barycenter arrow-crossing minimization
+ * Supports both Desktop Horizontal DAG and Mobile Vertical Portrait stacking.
+ */
+export function computeBfsAutoLayout(
+  flow: FlowGraph,
+  orientation: 'horizontal' | 'vertical' = 'horizontal'
+): FlowGraph {
   if (flow.nodes.length === 0) return flow;
 
   const startNode = flow.nodes.find((n) => n.type === 'start') || flow.nodes[0];
@@ -608,7 +663,6 @@ export function computeBfsAutoLayout(flow: FlowGraph): FlowGraph {
     }
   }
 
-  // Place disconnected nodes after connected ones
   let maxDepth = 0;
   for (const d of Object.values(depthMap)) {
     if (d > maxDepth) maxDepth = d;
@@ -621,18 +675,68 @@ export function computeBfsAutoLayout(flow: FlowGraph): FlowGraph {
     columns[col].push(node);
   }
 
+  // Barycenter sort: order nodes in each layer by their incoming parent's order + port index to untangle arrows
+  const nodeOrder: Record<string, number> = { [startNode.id]: 0 };
+  const sortedCols = Object.keys(columns)
+    .map(Number)
+    .sort((a, b) => a - b);
+
+  const nodeMap = new Map(flow.nodes.map((n) => [n.id, n]));
+
+  for (const col of sortedCols) {
+    if (col > 0) {
+      columns[col].sort((a, b) => {
+        const score = (node: FlowNode) => {
+          const incoming = flow.edges.filter((e) => e.target === node.id);
+          if (incoming.length === 0) return 9999;
+          let total = 0;
+          for (const e of incoming) {
+            const pOrder = nodeOrder[e.source] ?? 0;
+            const pNode = nodeMap.get(e.source);
+            const ports = pNode ? getNodeOutputPorts(pNode) : [];
+            const portIdx = Math.max(
+              0,
+              ports.findIndex((p) => p.handle === (e.sourceHandle || 'out'))
+            );
+            total += pOrder * 10 + portIdx;
+          }
+          return total / incoming.length;
+        };
+        return score(a) - score(b);
+      });
+    }
+    columns[col].forEach((n, i) => {
+      nodeOrder[n.id] = i;
+    });
+  }
+
   const nextPositions: Record<string, { x: number; y: number }> = {};
-  for (const [colKey, colNodes] of Object.entries(columns)) {
-    const col = Number(colKey);
-    let cursorY = 48;
-    for (const n of colNodes) {
-      const portCount = getNodeOutputPorts(n).length;
-      const estimatedHeight = 148 + portCount * 40 + 36;
-      nextPositions[n.id] = {
-        x: 48 + col * 392,
-        y: cursorY,
-      };
-      cursorY += estimatedHeight;
+
+  if (orientation === 'vertical') {
+    // Mobile-friendly vertical cascade (clean single-to-two-column portrait reading order)
+    let cursorY = 36;
+    for (const col of sortedCols) {
+      const colNodes = columns[col];
+      for (const n of colNodes) {
+        const portCount = getNodeOutputPorts(n).length;
+        const estimatedHeight = 148 + portCount * 40 + 44;
+        nextPositions[n.id] = { x: 24, y: cursorY };
+        cursorY += estimatedHeight;
+      }
+    }
+  } else {
+    for (const col of sortedCols) {
+      const colNodes = columns[col];
+      let cursorY = 48;
+      for (const n of colNodes) {
+        const portCount = getNodeOutputPorts(n).length;
+        const estimatedHeight = 148 + portCount * 40 + 42;
+        nextPositions[n.id] = {
+          x: 48 + col * 408,
+          y: cursorY,
+        };
+        cursorY += estimatedHeight;
+      }
     }
   }
 

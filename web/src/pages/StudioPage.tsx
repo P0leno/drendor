@@ -27,6 +27,7 @@ import {
   Maximize2,
   Minus,
   Moon,
+  Palette,
   PanelRightClose,
   PanelRightOpen,
   Plus,
@@ -34,6 +35,7 @@ import {
   Save,
   Search,
   Send,
+  Smartphone,
   Sparkles,
   Sun,
   Trash2,
@@ -73,6 +75,7 @@ import {
 } from '../components/studio/DrendorCustomNode';
 import {
   ARROW_COLOR_PRESETS,
+  beautifyAndColorEdges,
   computeBfsAutoLayout,
   computeFlowHealth,
   createDefaultFlowNode,
@@ -228,10 +231,13 @@ const StudioInner: React.FC = () => {
   // Clean IDE UI State
   const [editorMode, setEditorMode] = useState<'canvas' | 'simple'>('canvas');
   const [rightTab, setRightTab] = useState<RightPanelTab>('modules');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth < 860
+  );
   const [isDragOverCanvas, setIsDragOverCanvas] = useState<boolean>(false);
   const [presetsPickerOpen, setPresetsPickerOpen] = useState<boolean>(false);
   const [presetSearch, setPresetSearch] = useState<string>('');
+  const [presetCategory, setPresetCategory] = useState<string>('all');
   const [selectedNodeId, setSelectedNodeId] = useState<string>('n_welcome');
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [highlightWarnings, setHighlightWarnings] = useState<boolean>(false);
@@ -1003,18 +1009,25 @@ const StudioInner: React.FC = () => {
     [screenToFlowPosition, addNodeAtPosition, pushToast]
   );
 
-  const handleAutoLayout = () => {
-    const laidOut = computeBfsAutoLayout(currentFlow);
+  const handleAutoLayout = (orientation: 'horizontal' | 'vertical' = 'horizontal') => {
+    const laidOut = beautifyAndColorEdges(computeBfsAutoLayout(currentFlow, orientation));
     pushSnapshotToUndo();
-    const posMap: Record<string, { x: number; y: number }> = {};
-    for (const n of laidOut.nodes) posMap[n.id] = n.position;
-    setRfNodes((nds) =>
-      nds.map((n) => (posMap[n.id] ? { ...n, position: posMap[n.id] } : n))
-    );
+    loadFullFlowGraph(laidOut, true);
     window.setTimeout(() => {
-      fitView({ duration: 340, padding: 0.18 });
-    }, 50);
-    pushToast('Кубики аккуратно разложены по шагам');
+      fitView({ duration: 340, padding: orientation === 'vertical' ? 0.1 : 0.18 });
+    }, 60);
+    pushToast(
+      orientation === 'vertical'
+        ? 'Модули выстроены вертикально для телефона и стрелки раскрашены'
+        : 'Модули и стрелки упорядочены, цвета веток обновлены'
+    );
+  };
+
+  const handleBeautifyEdges = () => {
+    const beautified = beautifyAndColorEdges(currentFlow);
+    pushSnapshotToUndo();
+    loadFullFlowGraph(beautified, true);
+    pushToast('Стрелки раскрашены по веткам и сглажены');
   };
 
   const handleLoadPresetFlow = (preset: Preset) => {
@@ -1560,115 +1573,90 @@ const StudioInner: React.FC = () => {
             {sidebarCollapsed ? <PanelRightOpen size={15} /> : <PanelRightClose size={15} />}
           </button>
 
-          {/* Clean Floating Presets Picker Popover */}
+          {/* Redesigned Categorized Template Picker Modal (Desktop + Mobile Sheet) */}
           {presetsPickerOpen && (
             <div
-              className="soar-card"
-              style={{
-                position: 'absolute',
-                top: 44,
-                right: 0,
-                width: 360,
-                maxHeight: '72vh',
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden',
-                zIndex: 80,
-                boxShadow: 'var(--shadow-lg)',
-                border: '1px solid var(--border-strong)',
-              }}
+              className="modal-backdrop"
+              style={{ zIndex: 130 }}
+              onClick={() => setPresetsPickerOpen(false)}
             >
               <div
-                style={{
-                  padding: '12px 14px 10px',
-                  borderBottom: '1px solid var(--border)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                }}
+                className="adm-panel tpl-picker-modal"
+                onClick={(e) => e.stopPropagation()}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong style={{ fontSize: 13.5 }}>Готовые заготовки ({presets.length})</strong>
+                <div className="adm-panel-head">
+                  <div>
+                    <h2>Выбор шаблона ({presets.length})</h2>
+                    <p>Выберите готовый сценарий — он сразу разложится на холсте с цветными стрелками.</p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setPresetsPickerOpen(false)}
-                    style={{
-                      border: 'none',
-                      background: 'transparent',
-                      color: 'var(--ink-muted)',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                    }}
+                    className="apple-icon-btn"
+                    aria-label="Закрыть выбор шаблонов"
+                    style={{ width: 34, height: 34, minWidth: 34, minHeight: 34 }}
                   >
                     <X size={16} />
                   </button>
                 </div>
-                <div style={{ position: 'relative' }}>
-                  <Search
-                    size={13.5}
-                    color="var(--ink-muted)"
-                    style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}
-                  />
-                  <input
-                    className="soar-input"
-                    style={{ padding: '6px 10px 6px 30px', fontSize: 12.5 }}
-                    placeholder="Найти пресет (VPN, предложка, отзывы)..."
-                    value={presetSearch}
-                    onChange={(e) => setPresetSearch(e.target.value)}
-                  />
-                </div>
-              </div>
 
-              <div
-                style={{
-                  flex: 1,
-                  overflowY: 'auto',
-                  padding: 8,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                }}
-              >
-                {filteredPickerPresets.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handleLoadPresetFlow(p)}
-                    style={{
-                      textAlign: 'left',
-                      padding: '9px 11px',
-                      borderRadius: 12,
-                      border: '1px solid transparent',
-                      background: 'transparent',
-                      color: 'var(--ink)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 2,
-                    }}
-                    onMouseEnter={(ev) => {
-                      ev.currentTarget.style.background = 'var(--bg-muted)';
-                      ev.currentTarget.style.borderColor = 'var(--border)';
-                    }}
-                    onMouseLeave={(ev) => {
-                      ev.currentTarget.style.background = 'transparent';
-                      ev.currentTarget.style.borderColor = 'transparent';
-                    }}
-                  >
-                    <div style={{ fontSize: 13, fontWeight: 750 }}>{p.name}</div>
-                    <div
-                      style={{
-                        fontSize: 11.5,
-                        color: 'var(--ink-muted)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {p.description}
-                    </div>
-                  </button>
-                ))}
+                <div className="tpl-picker-toolbar">
+                  <div className="tpl-picker-search">
+                    <Search size={14} color="var(--label-3)" />
+                    <input
+                      placeholder="Поиск шаблона (магазин, VPN, ИИ, предложка)..."
+                      value={presetSearch}
+                      onChange={(e) => setPresetSearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="tpl-picker-cats">
+                    {[
+                      { id: 'all', label: 'Все' },
+                      { id: 'sales', label: 'Продажи' },
+                      { id: 'channels', label: 'Каналы' },
+                      { id: 'ai', label: 'ИИ и саппорт' },
+                      { id: 'funnels', label: 'Воронки' },
+                    ].map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setPresetCategory(c.id)}
+                        className={`tpl-cat-chip ${presetCategory === c.id ? 'is-active' : ''}`}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="tpl-picker-grid">
+                  {filteredPickerPresets
+                    .filter((p) => {
+                      if (presetCategory === 'all') return true;
+                      const hay = `${p.id} ${p.name} ${p.description} ${p.category || ''}`.toLowerCase();
+                      if (presetCategory === 'sales') return /шоп|маг|оплат|vpn|автовыд|клуб|продаж/.test(hay);
+                      if (presetCategory === 'channels') return /канал|предлож|отзыв|пост|модер/.test(hay);
+                      if (presetCategory === 'ai') return /ии|ai|поддерж|консульт|чат/.test(hay);
+                      if (presetCategory === 'funnels') return /воронк|рефер|анон|рулетк|анкет|розыгр/.test(hay);
+                      return true;
+                    })
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleLoadPresetFlow(p)}
+                        className="tpl-picker-card"
+                      >
+                        <div className="tpl-picker-card-top">
+                          <strong>{p.name}</strong>
+                          <span className="adm-mono-tag tabular-nums">
+                            {p.default_flow?.nodes.length || 4} бл.
+                          </span>
+                        </div>
+                        <p>{p.description}</p>
+                      </button>
+                    ))}
+                </div>
               </div>
             </div>
           )}
@@ -1944,12 +1932,32 @@ const StudioInner: React.FC = () => {
 
               <button
                 type="button"
-                onClick={handleAutoLayout}
+                onClick={() => handleAutoLayout('horizontal')}
                 className="studio-dock-btn"
-                title="Авто-раскладка кубиков по шагам"
+                title="Упорядочить модули и стрелки (горизонтально)"
               >
                 <LayoutGrid size={14} />
                 <span>Раскладка</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleAutoLayout('vertical')}
+                className="studio-dock-btn"
+                title="Упорядочить модули вертикально для телефона"
+              >
+                <Smartphone size={14} />
+                <span>Телефон</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleBeautifyEdges}
+                className="studio-dock-btn"
+                title="Раскрасить стрелки по веткам и сгладить"
+              >
+                <Palette size={14} />
+                <span>Стрелки</span>
               </button>
 
               <button
@@ -2162,7 +2170,7 @@ const StudioInner: React.FC = () => {
         {/* 3. COLLAPSIBLE RIGHT IDE SIDEBAR (392px, REFRACTIVE LIQUID GLASS) */}
         {/* ================================================================= */}
         <aside
-          className="glass-panel"
+          className={`glass-panel studio-right-aside ${sidebarCollapsed ? 'is-collapsed' : 'is-open'}`}
           style={{
             width: sidebarCollapsed ? 0 : 392,
             flexShrink: 0,
@@ -2172,7 +2180,7 @@ const StudioInner: React.FC = () => {
             minHeight: 0,
             overflow: 'hidden',
             transition: 'width 0.22s var(--ease-spring)',
-            zIndex: 25,
+            zIndex: 45,
           }}
         >
           {/* Clean 4-Tab Underline Header: Модули | ИИ-Чат | Кубик/Стрелка | Тест */}
