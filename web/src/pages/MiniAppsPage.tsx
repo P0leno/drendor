@@ -300,7 +300,7 @@ export const MiniAppsPage: React.FC = () => {
       {/* 1. CLEAN 54px STUDIO TOP BAR                                      */}
       {/* ================================================================= */}
       <header
-        className="apple-glass"
+        className="apple-glass ide-topbar-mobile"
         style={{
           height: 54,
           padding: '0 16px',

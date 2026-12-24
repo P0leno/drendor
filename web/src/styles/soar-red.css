@@ -4276,3 +4276,18 @@ button, [role='button'], .adm-tab, .tpl-cat-chip {
     padding: 14px 10px !important;
   }
 }
+
+@media (max-width: 760px) {
+  .ide-topbar-mobile {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    padding: 0 10px !important;
+    gap: 8px !important;
+  }
+  .ide-topbar-mobile > * {
+    flex-shrink: 0 !important;
+  }
+}

@@ -1451,7 +1451,7 @@ const StudioInner: React.FC = () => {
       {/* 1. ULTRA-CLEAN 54px TOP HEADER (ONLY 4 CALM ITEMS!)               */}
       {/* ================================================================= */}
       <header
-        className="apple-glass"
+        className="apple-glass ide-topbar-mobile"
         style={{
           height: 54,
           padding: '0 16px',
@@ -1572,94 +1572,6 @@ const StudioInner: React.FC = () => {
           >
             {sidebarCollapsed ? <PanelRightOpen size={15} /> : <PanelRightClose size={15} />}
           </button>
-
-          {/* Redesigned Categorized Template Picker Modal (Desktop + Mobile Sheet) */}
-          {presetsPickerOpen && (
-            <div
-              className="modal-backdrop"
-              style={{ zIndex: 130 }}
-              onClick={() => setPresetsPickerOpen(false)}
-            >
-              <div
-                className="adm-panel tpl-picker-modal"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="adm-panel-head">
-                  <div>
-                    <h2>Выбор шаблона ({presets.length})</h2>
-                    <p>Выберите готовый сценарий — он сразу разложится на холсте с цветными стрелками.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPresetsPickerOpen(false)}
-                    className="apple-icon-btn"
-                    aria-label="Закрыть выбор шаблонов"
-                    style={{ width: 34, height: 34, minWidth: 34, minHeight: 34 }}
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <div className="tpl-picker-toolbar">
-                  <div className="tpl-picker-search">
-                    <Search size={14} color="var(--label-3)" />
-                    <input
-                      placeholder="Поиск шаблона (магазин, VPN, ИИ, предложка)..."
-                      value={presetSearch}
-                      onChange={(e) => setPresetSearch(e.target.value)}
-                    />
-                  </div>
-                  <div className="tpl-picker-cats">
-                    {[
-                      { id: 'all', label: 'Все' },
-                      { id: 'sales', label: 'Продажи' },
-                      { id: 'channels', label: 'Каналы' },
-                      { id: 'ai', label: 'ИИ и саппорт' },
-                      { id: 'funnels', label: 'Воронки' },
-                    ].map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setPresetCategory(c.id)}
-                        className={`tpl-cat-chip ${presetCategory === c.id ? 'is-active' : ''}`}
-                      >
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="tpl-picker-grid">
-                  {filteredPickerPresets
-                    .filter((p) => {
-                      if (presetCategory === 'all') return true;
-                      const hay = `${p.id} ${p.name} ${p.description} ${p.category || ''}`.toLowerCase();
-                      if (presetCategory === 'sales') return /шоп|маг|оплат|vpn|автовыд|клуб|продаж/.test(hay);
-                      if (presetCategory === 'channels') return /канал|предлож|отзыв|пост|модер/.test(hay);
-                      if (presetCategory === 'ai') return /ии|ai|поддерж|консульт|чат/.test(hay);
-                      if (presetCategory === 'funnels') return /воронк|рефер|анон|рулетк|анкет|розыгр/.test(hay);
-                      return true;
-                    })
-                    .map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => handleLoadPresetFlow(p)}
-                        className="tpl-picker-card"
-                      >
-                        <div className="tpl-picker-card-top">
-                          <strong>{p.name}</strong>
-                          <span className="adm-mono-tag tabular-nums">
-                            {p.default_flow?.nodes.length || 4} бл.
-                          </span>
-                        </div>
-                        <p>{p.description}</p>
-                      </button>
-                    ))}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </header>
 
@@ -2509,6 +2421,94 @@ const StudioInner: React.FC = () => {
           )}
         </aside>
       </div>
+
+      {/* Categorized Template Picker Modal at Root (Never clipped by header backdrop-filter) */}
+      {presetsPickerOpen && (
+        <div
+          className="modal-backdrop"
+          style={{ zIndex: 130 }}
+          onClick={() => setPresetsPickerOpen(false)}
+        >
+          <div
+            className="adm-panel tpl-picker-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="adm-panel-head">
+              <div>
+                <h2>Выбор шаблона ({presets.length})</h2>
+                <p>Выберите готовый сценарий — он сразу разложится на холсте с цветными стрелками.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPresetsPickerOpen(false)}
+                className="apple-icon-btn"
+                aria-label="Закрыть выбор шаблонов"
+                style={{ width: 34, height: 34, minWidth: 34, minHeight: 34 }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="tpl-picker-toolbar">
+              <div className="tpl-picker-search">
+                <Search size={14} color="var(--label-3)" />
+                <input
+                  placeholder="Поиск шаблона (магазин, VPN, ИИ, предложка)..."
+                  value={presetSearch}
+                  onChange={(e) => setPresetSearch(e.target.value)}
+                />
+              </div>
+              <div className="tpl-picker-cats">
+                {[
+                  { id: 'all', label: 'Все' },
+                  { id: 'sales', label: 'Продажи' },
+                  { id: 'channels', label: 'Каналы' },
+                  { id: 'ai', label: 'ИИ и саппорт' },
+                  { id: 'funnels', label: 'Воронки' },
+                ].map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setPresetCategory(c.id)}
+                    className={`tpl-cat-chip ${presetCategory === c.id ? 'is-active' : ''}`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="tpl-picker-grid">
+              {filteredPickerPresets
+                .filter((p) => {
+                  if (presetCategory === 'all') return true;
+                  const hay = `${p.id} ${p.name} ${p.description} ${p.category || ''}`.toLowerCase();
+                  if (presetCategory === 'sales') return /шоп|маг|оплат|vpn|автовыд|клуб|продаж/.test(hay);
+                  if (presetCategory === 'channels') return /канал|предлож|отзыв|пост|модер/.test(hay);
+                  if (presetCategory === 'ai') return /ии|ai|поддерж|консульт|чат/.test(hay);
+                  if (presetCategory === 'funnels') return /воронк|рефер|анон|рулетк|анкет|розыгр/.test(hay);
+                  return true;
+                })
+                .map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleLoadPresetFlow(p)}
+                    className="tpl-picker-card"
+                  >
+                    <div className="tpl-picker-card-top">
+                      <strong>{p.name}</strong>
+                      <span className="adm-mono-tag tabular-nums">
+                        {p.default_flow?.nodes.length || 4} бл.
+                      </span>
+                    </div>
+                    <p>{p.description}</p>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
