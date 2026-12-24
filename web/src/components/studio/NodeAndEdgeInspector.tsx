@@ -47,7 +47,16 @@ import {
   ALL_SUGGESTED_MODELS,
   getProviderSpec,
 } from './aiProviders';
+import { EmojiThumb } from './EmojiThumb';
 import { ARROW_COLOR_PRESETS, NODE_META } from './flowMeta';
+
+const STANDARD_BUTTON_EMOJIS = [
+  '🔥', '⭐', '💎', '🚀', '⚡', '👑', '🎁', '✅',
+  '❤️', '💬', '🛒', '💳', '🛡️', '🔒', '📱', '🌐',
+  '📩', '🔔', '🎯', '🏆', '🎉', '💡', '⚙️', '📊',
+  '🤖', '🧠', '✨', '📌', '📂', '👤', '💸', '🔑',
+  '🆘', '❓', '➡️', '⬅️', '🔄', '❌', '✔️', '🌟',
+];
 
 type NodeSubTab = 'text' | 'settings' | 'emoji';
 
@@ -190,6 +199,7 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
   const [copywriting, setCopywriting] = useState<boolean>(false);
   const [fullscreenOpen, setFullscreenOpen] = useState<boolean>(false);
   const [btnEmojiPickerId, setBtnEmojiPickerId] = useState<string | null>(null);
+  const [btnEmojiPackTab, setBtnEmojiPackTab] = useState<string>('first');
 
   // BYOK AI Node testing state
   const [showAiKey, setShowAiKey] = useState<boolean>(false);
@@ -1143,12 +1153,8 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                                 fontSize: 15,
                               }}
                             >
-                              {currentEmoji?.thumb_url ? (
-                                <img
-                                  src={currentEmoji.thumb_url}
-                                  alt={currentEmoji.emoji}
-                                  style={{ width: 20, height: 20, objectFit: 'contain' }}
-                                />
+                              {currentEmoji ? (
+                                <EmojiThumb emoji={currentEmoji} size={20} />
                               ) : btn.icon_emoji ? (
                                 <span>{btn.icon_emoji}</span>
                               ) : (
@@ -1243,81 +1249,221 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                             )}
                           </div>
 
-                          {/* Inline Premium Emoji Picker for this Button */}
-                          {pickerOpen && (
-                            <div
-                              style={{
-                                padding: 9,
-                                borderRadius: 12,
-                                background: 'rgba(var(--surface-background-rgb), 0.88)',
-                                border: '1px solid var(--separator-strong)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 7,
-                              }}
-                            >
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 700, color: 'var(--label-2)' }}>
-                                <span>Премиум-эмодзи в кнопку (icon_custom_emoji_id)</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setBtnEmojiPickerId(null)}
-                                  style={{ border: 'none', background: 'transparent', color: 'var(--label-3)', cursor: 'pointer', fontSize: 12 }}
+                          {/* Inline Premium & Standard Emoji Picker for this Button */}
+                          {pickerOpen && (() => {
+                            const activePack =
+                              btnEmojiPackTab === 'unicode'
+                                ? null
+                                : emojiPacks.find((pk) => pk.name === btnEmojiPackTab) || emojiPacks[0] || null;
+                            const activeTabKey =
+                              btnEmojiPackTab === 'unicode'
+                                ? 'unicode'
+                                : activePack?.name || 'unicode';
+
+                            const applyStandardEmoji = (glyph: string) => {
+                              const prev = (btn.icon_emoji || '').trim();
+                              let nextText = btn.text || '';
+                              if (prev && !btn.icon_custom_emoji_id && nextText.startsWith(prev + ' ')) {
+                                nextText = nextText.slice(prev.length + 1);
+                              }
+                              updateBtn({
+                                icon_custom_emoji_id: '',
+                                icon_emoji: glyph,
+                                text: nextText ? `${glyph} ${nextText}` : glyph,
+                              });
+                              setBtnEmojiPickerId(null);
+                            };
+
+                            const handleSmartManualInput = (raw: string) => {
+                              const v = raw.trim();
+                              // Support pasting <tg-emoji emoji-id="123">🔥</tg-emoji>
+                              const tagMatch = v.match(/emoji-id=["']?(\d+)["']?[^>]*>([^<]*)/i);
+                              if (tagMatch) {
+                                updateBtn({
+                                  icon_custom_emoji_id: tagMatch[1],
+                                  icon_emoji: tagMatch[2].trim() || '✨',
+                                });
+                                return;
+                              }
+                              // Pure numeric Custom Emoji ID
+                              if (/^\d+$/.test(v)) {
+                                updateBtn({ icon_custom_emoji_id: v });
+                                return;
+                              }
+                              if (v === '') {
+                                updateBtn({ icon_custom_emoji_id: '', icon_emoji: '' });
+                                return;
+                              }
+                              // Any regular Unicode emoji pasted directly
+                              applyStandardEmoji(v);
+                            };
+
+                            return (
+                              <div
+                                style={{
+                                  padding: 10,
+                                  borderRadius: 13,
+                                  background: 'rgba(var(--surface-background-rgb), 0.92)',
+                                  border: '1px solid var(--separator-strong)',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 8,
+                                }}
+                              >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, fontWeight: 700, color: 'var(--label-2)' }}>
+                                  <span>Эмодзи в кнопку (Premium и обычные)</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setBtnEmojiPickerId(null)}
+                                    style={{ border: 'none', background: 'transparent', color: 'var(--accent)', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}
+                                  >
+                                    Готово
+                                  </button>
+                                </div>
+
+                                {/* Pack switcher pills */}
+                                <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 2 }}>
+                                  {emojiPacks.map((pk) => {
+                                    const active = activeTabKey === pk.name;
+                                    return (
+                                      <button
+                                        key={pk.name}
+                                        type="button"
+                                        onClick={() => setBtnEmojiPackTab(pk.name)}
+                                        style={{
+                                          flexShrink: 0,
+                                          height: 24,
+                                          padding: '0 9px',
+                                          borderRadius: 999,
+                                          border: active ? '1px solid var(--accent)' : '1px solid var(--separator)',
+                                          background: active ? 'var(--crimson-soft)' : 'var(--fill-2)',
+                                          color: active ? 'var(--accent)' : 'var(--label-2)',
+                                          fontSize: 11,
+                                          fontWeight: active ? 700 : 600,
+                                          cursor: 'pointer',
+                                          whiteSpace: 'nowrap',
+                                        }}
+                                      >
+                                        {pk.title} ({pk.emojis.length})
+                                      </button>
+                                    );
+                                  })}
+                                  <button
+                                    type="button"
+                                    onClick={() => setBtnEmojiPackTab('unicode')}
+                                    style={{
+                                      flexShrink: 0,
+                                      height: 24,
+                                      padding: '0 9px',
+                                      borderRadius: 999,
+                                      border: activeTabKey === 'unicode' ? '1px solid var(--accent)' : '1px solid var(--separator)',
+                                      background: activeTabKey === 'unicode' ? 'var(--crimson-soft)' : 'var(--fill-2)',
+                                      color: activeTabKey === 'unicode' ? 'var(--accent)' : 'var(--label-2)',
+                                      fontSize: 11,
+                                      fontWeight: activeTabKey === 'unicode' ? 700 : 600,
+                                      cursor: 'pointer',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    Обычные ({STANDARD_BUTTON_EMOJIS.length})
+                                  </button>
+                                </div>
+
+                                {/* Full emoji grid (no 36-item cap!) */}
+                                <div
+                                  style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+                                    gap: 5,
+                                    maxHeight: 168,
+                                    overflowY: 'auto',
+                                    paddingRight: 2,
+                                  }}
                                 >
-                                  Готово
-                                </button>
+                                  {activeTabKey === 'unicode'
+                                    ? STANDARD_BUTTON_EMOJIS.map((glyph) => (
+                                        <button
+                                          key={glyph}
+                                          type="button"
+                                          title={`Вставить ${glyph} в текст кнопки`}
+                                          onClick={() => applyStandardEmoji(glyph)}
+                                          style={{
+                                            height: 32,
+                                            borderRadius: 8,
+                                            border: '1px solid var(--separator)',
+                                            background: 'var(--fill-2)',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            cursor: 'pointer',
+                                            fontSize: 17,
+                                          }}
+                                        >
+                                          {glyph}
+                                        </button>
+                                      ))
+                                    : (activePack?.emojis || []).map((em, eIdx) => {
+                                        const chosen = btn.icon_custom_emoji_id === em.custom_emoji_id;
+                                        return (
+                                          <button
+                                            key={`${em.custom_emoji_id}_${eIdx}`}
+                                            type="button"
+                                            title={`${em.emoji} · ID ${em.custom_emoji_id}`}
+                                            onClick={() => {
+                                              updateBtn({
+                                                icon_custom_emoji_id: em.custom_emoji_id,
+                                                icon_emoji: em.emoji,
+                                              });
+                                              setBtnEmojiPickerId(null);
+                                            }}
+                                            style={{
+                                              height: 32,
+                                              borderRadius: 8,
+                                              border: chosen ? '1.5px solid var(--accent)' : '1px solid var(--separator)',
+                                              background: chosen ? 'var(--crimson-soft)' : 'var(--fill-2)',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              cursor: 'pointer',
+                                              padding: 2,
+                                            }}
+                                          >
+                                            <EmojiThumb emoji={em} size={21} />
+                                          </button>
+                                        );
+                                      })}
+                                </div>
+
+                                {/* Load any pack right from button picker */}
+                                <form onSubmit={onLoadEmojiPack} style={{ display: 'flex', gap: 5 }}>
+                                  <input
+                                    className="soar-input"
+                                    style={{ minHeight: 30, padding: '4px 9px', fontSize: 11.5 }}
+                                    placeholder="Ссылка на пак: t.me/addemoji/..."
+                                    value={emojiLink}
+                                    onChange={(e) => setEmojiLink(e.target.value)}
+                                  />
+                                  <button
+                                    type="submit"
+                                    disabled={loadingPack}
+                                    className="btn-pill btn-crimson btn-pill-sm"
+                                    style={{ height: 30, padding: '0 10px', fontSize: 11, flexShrink: 0 }}
+                                  >
+                                    {loadingPack ? '...' : '+ Пак'}
+                                  </button>
+                                </form>
+
+                                {/* Smart manual paste: Custom Emoji ID, <tg-emoji>, or any Unicode emoji */}
+                                <input
+                                  className="soar-input"
+                                  style={{ minHeight: 30, padding: '4px 9px', fontSize: 11.5 }}
+                                  placeholder="ID, <tg-emoji> или любой эмодзи вручную..."
+                                  value={btn.icon_custom_emoji_id || ''}
+                                  onChange={(e) => handleSmartManualInput(e.target.value)}
+                                />
                               </div>
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, maxHeight: 116, overflowY: 'auto' }}>
-                                {emojiPacks.flatMap((pk) => pk.emojis).slice(0, 36).map((em) => {
-                                  const chosen = btn.icon_custom_emoji_id === em.custom_emoji_id;
-                                  return (
-                                    <button
-                                      key={`${em.custom_emoji_id}_${em.emoji}`}
-                                      type="button"
-                                      title={`${em.emoji} · ID ${em.custom_emoji_id}`}
-                                      onClick={() => {
-                                        updateBtn({
-                                          icon_custom_emoji_id: em.custom_emoji_id,
-                                          icon_emoji: em.emoji,
-                                        });
-                                        setBtnEmojiPickerId(null);
-                                      }}
-                                      style={{
-                                        width: 30,
-                                        height: 30,
-                                        borderRadius: 8,
-                                        border: chosen ? '1.5px solid var(--accent)' : '1px solid var(--separator)',
-                                        background: chosen ? 'var(--crimson-soft)' : 'var(--fill-2)',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        cursor: 'pointer',
-                                        padding: 2,
-                                      }}
-                                    >
-                                      {em.thumb_url ? (
-                                        <img
-                                          src={em.thumb_url}
-                                          alt={em.emoji}
-                                          style={{ width: 20, height: 20, objectFit: 'contain' }}
-                                        />
-                                      ) : (
-                                        <span style={{ fontSize: 15 }}>{em.emoji}</span>
-                                      )}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              <input
-                                className="soar-input"
-                                style={{ minHeight: 30, padding: '4px 9px', fontSize: 11.5 }}
-                                placeholder="Или вставьте Custom Emoji ID вручную (напр. 5368324170671202286)"
-                                value={btn.icon_custom_emoji_id || ''}
-                                onChange={(e) =>
-                                  updateBtn({ icon_custom_emoji_id: e.target.value.replace(/[^0-9]/g, '') })
-                                }
-                              />
-                            </div>
-                          )}
+                            );
+                          })()}
 
                           <div style={{ display: 'flex', gap: 6 }}>
                             <select
@@ -2690,14 +2836,20 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                     fontWeight: 750,
                     color: 'var(--ink-secondary)',
                     marginBottom: 8,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
                   }}
                 >
-                  {pack.title}
+                  <span>{pack.title}</span>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--label-3)' }}>
+                    {pack.emojis.length} шт.
+                  </span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
-                  {pack.emojis.slice(0, 35).map((em) => (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, maxHeight: 280, overflowY: 'auto' }}>
+                  {pack.emojis.map((em, eIdx) => (
                     <button
-                      key={em.custom_emoji_id}
+                      key={`${em.custom_emoji_id}_${eIdx}`}
                       type="button"
                       onClick={() => {
                         insertAtCursor(
@@ -2705,7 +2857,7 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                         );
                         pushToast(`Вставлен эмодзи ${em.emoji || '✨'}`);
                       }}
-                      title={`Вставить ${em.emoji}`}
+                      title={`Вставить ${em.emoji} · ID ${em.custom_emoji_id}`}
                       style={{
                         height: 38,
                         borderRadius: 10,
@@ -2718,29 +2870,7 @@ export const NodeAndEdgeInspector: React.FC<NodeAndEdgeInspectorProps> = ({
                         fontSize: 19,
                       }}
                     >
-                      {em.thumb_url ? (
-                        em.is_video ? (
-                          <video
-                            src={em.thumb_url}
-                            autoPlay
-                            loop
-                            muted
-                            playsInline
-                            style={{ width: 24, height: 24 }}
-                          />
-                        ) : (
-                          <img
-                            src={em.thumb_url}
-                            alt={em.emoji}
-                            style={{ width: 24, height: 24, objectFit: 'contain' }}
-                            onError={(ev) => {
-                              (ev.currentTarget as HTMLImageElement).style.display = 'none';
-                            }}
-                          />
-                        )
-                      ) : (
-                        em.emoji
-                      )}
+                      <EmojiThumb emoji={em} size={24} />
                     </button>
                   ))}
                 </div>

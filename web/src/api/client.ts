@@ -778,7 +778,7 @@ export const api = {
   async parseEmojiPack(linkOrName: string): Promise<EmojiPack> {
     const data = await request<any>('/api/v1/emoji/pack', {
       method: 'POST',
-      body: JSON.stringify({ link_or_name: linkOrName }),
+      body: JSON.stringify({ link_or_name: linkOrName, refresh: true }),
     });
     const pack = data?.pack ?? data;
     return {

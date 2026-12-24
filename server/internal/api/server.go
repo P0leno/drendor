@@ -1068,6 +1068,7 @@ func (s *Server) handleRevealAnonMessage(w http.ResponseWriter, r *http.Request)
 func (s *Server) handleParseEmojiPack(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		LinkOrName string `json:"link_or_name"`
+		Refresh    bool   `json:"refresh"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "Некорректный запрос")
@@ -1086,12 +1087,14 @@ func (s *Server) handleParseEmojiPack(w http.ResponseWriter, r *http.Request) {
 		userID = u.ID
 	}
 
-	if cached, hit := s.store.GetEmojiPack(shortName); hit && len(cached.Emojis) > 0 {
-		if userID != "" {
-			_ = s.store.SaveEmojiPack(cached, userID)
+	if !req.Refresh {
+		if cached, hit := s.store.GetEmojiPack(shortName); hit && len(cached.Emojis) > 0 && time.Since(cached.UpdatedAt) < 10*time.Minute {
+			if userID != "" {
+				_ = s.store.SaveEmojiPack(cached, userID)
+			}
+			writeJSON(w, http.StatusOK, cached)
+			return
 		}
-		writeJSON(w, http.StatusOK, cached)
-		return
 	}
 
 	if s.cfg.DisableTelegramNetwork {

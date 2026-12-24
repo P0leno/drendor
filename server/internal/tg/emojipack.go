@@ -143,8 +143,8 @@ func BuiltinEmojiSVG(fileID string) ([]byte, bool) {
 // ConvertStickerSetToPack converts a Telegram StickerSet (up to 80 items) into a store.EmojiPack.
 func ConvertStickerSetToPack(ss *StickerSet) *store.EmojiPack {
 	limit := len(ss.Stickers)
-	if limit > 80 {
-		limit = 80
+	if limit > 250 {
+		limit = 250
 	}
 	emojis := make([]store.EmojiItem, 0, limit)
 	for i := 0; i < limit; i++ {
@@ -153,18 +153,31 @@ func ConvertStickerSetToPack(ss *StickerSet) *store.EmojiPack {
 		if ceID == "" {
 			ceID = st.FileUniqueID
 		}
+		hasStaticThumb := (st.Thumbnail != nil && st.Thumbnail.FileID != "") || (st.Thumb != nil && st.Thumb.FileID != "")
 		previewFileID := st.BestPreviewFileID()
 		em := st.Emoji
 		if em == "" {
 			em = "✨"
 		}
+		// Static thumbnails from Telegram are always .webp/.jpg images, even on animated/video stickers.
+		// If an animated (.tgs) sticker has no static thumbnail, omit ThumbURL so UI renders the clean glyph fallback.
+		thumbURL := ""
+		previewIsVideo := false
+		if hasStaticThumb {
+			thumbURL = "/api/v1/emoji/file/" + previewFileID
+		} else if st.IsVideo {
+			thumbURL = "/api/v1/emoji/file/" + previewFileID
+			previewIsVideo = true
+		} else if !st.IsAnimated && previewFileID != "" {
+			thumbURL = "/api/v1/emoji/file/" + previewFileID
+		}
 		emojis = append(emojis, store.EmojiItem{
 			CustomEmojiID: ceID,
 			Emoji:         em,
 			FileID:        previewFileID,
-			ThumbURL:      "/api/v1/emoji/file/" + previewFileID,
+			ThumbURL:      thumbURL,
 			IsAnimated:    st.IsAnimated,
-			IsVideo:       st.IsVideo,
+			IsVideo:       previewIsVideo,
 			PackName:      ss.Name,
 		})
 	}
