@@ -629,7 +629,7 @@ export function beautifyAndColorEdges(flow: FlowGraph): FlowGraph {
     return {
       ...edge,
       color,
-      pathStyle: 'bezier',
+      pathStyle: 'smoothstep',
       strokeWidth: 2.5,
       animated,
     };
@@ -713,26 +713,26 @@ export function computeBfsAutoLayout(
   const nextPositions: Record<string, { x: number; y: number }> = {};
 
   if (orientation === 'vertical') {
-    // Mobile-friendly vertical cascade (clean single-to-two-column portrait reading order)
-    let cursorY = 36;
+    // Mobile-friendly vertical cascade with clean left/right corridors for obstacle-free arrows
+    let cursorY = 48;
     for (const col of sortedCols) {
       const colNodes = columns[col];
       for (const n of colNodes) {
         const portCount = getNodeOutputPorts(n).length;
-        const estimatedHeight = 148 + portCount * 40 + 44;
-        nextPositions[n.id] = { x: 24, y: cursorY };
+        const estimatedHeight = 160 + portCount * 42 + 64;
+        nextPositions[n.id] = { x: 64, y: cursorY };
         cursorY += estimatedHeight;
       }
     }
   } else {
     for (const col of sortedCols) {
       const colNodes = columns[col];
-      let cursorY = 48;
+      let cursorY = 56;
       for (const n of colNodes) {
         const portCount = getNodeOutputPorts(n).length;
-        const estimatedHeight = 148 + portCount * 40 + 42;
+        const estimatedHeight = 160 + portCount * 42 + 68;
         nextPositions[n.id] = {
-          x: 48 + col * 408,
+          x: 56 + col * 468,
           y: cursorY,
         };
         cursorY += estimatedHeight;

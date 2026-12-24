@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Edge,
   EdgeLabelRenderer,
   EdgeProps,
   getBezierPath,
-  getSmoothStepPath,
   getStraightPath,
+  useEdges,
+  useNodes,
 } from '@xyflow/react';
 import { EdgePathStyle } from '../../api/types';
+import { computeSmartEdgePath, ObstacleBox } from './edgeRouter';
 
 export interface DrendorRFEdgeData extends Record<string, unknown> {
   color?: string;
@@ -22,6 +24,8 @@ export type DrendorRFEdge = Edge<DrendorRFEdgeData, 'drendorEdge'>;
 
 export const DrendorCustomEdge: React.FC<EdgeProps<DrendorRFEdge>> = ({
   id,
+  source,
+  target,
   sourceX,
   sourceY,
   targetX,
@@ -31,6 +35,9 @@ export const DrendorCustomEdge: React.FC<EdgeProps<DrendorRFEdge>> = ({
   data,
   selected,
 }) => {
+  const nodes = useNodes();
+  const edges = useEdges();
+
   const color = data?.color || '#E11D48';
   const pathStyle: EdgePathStyle = data?.pathStyle || 'smoothstep';
   const strokeWidth = data?.strokeWidth || 2.5;
@@ -38,39 +45,67 @@ export const DrendorCustomEdge: React.FC<EdgeProps<DrendorRFEdge>> = ({
   const isDrawing = Boolean(data?.aiDrawing);
   const label = data?.label || '';
 
-  let edgePath = '';
-  let labelX = 0;
-  let labelY = 0;
+  const [edgePath, labelX, labelY] = useMemo(() => {
+    if (pathStyle === 'bezier') {
+      return getBezierPath({
+        sourceX,
+        sourceY,
+        sourcePosition,
+        targetX,
+        targetY,
+        targetPosition,
+        curvature: 0.32,
+      });
+    }
+    if (pathStyle === 'straight') {
+      return getStraightPath({
+        sourceX,
+        sourceY,
+        targetX,
+        targetY,
+      });
+    }
 
-  if (pathStyle === 'bezier') {
-    [edgePath, labelX, labelY] = getBezierPath({
+    const obstacles: ObstacleBox[] = nodes.map((n) => ({
+      id: n.id,
+      x: n.position.x,
+      y: n.position.y,
+      width: n.measured?.width || 294,
+      height: n.measured?.height || 176,
+    }));
+
+    const siblingEdges = edges.filter((e) => e.source === source);
+    const laneIndex = Math.max(
+      0,
+      siblingEdges.findIndex((e) => e.id === id)
+    );
+    const laneCount = Math.max(1, siblingEdges.length);
+
+    return computeSmartEdgePath({
       sourceX,
       sourceY,
-      sourcePosition,
       targetX,
       targetY,
-      targetPosition,
-      curvature: 0.32,
+      sourceId: source,
+      targetId: target,
+      obstacles,
+      laneIndex,
+      laneCount,
     });
-  } else if (pathStyle === 'straight') {
-    [edgePath, labelX, labelY] = getStraightPath({
-      sourceX,
-      sourceY,
-      targetX,
-      targetY,
-    });
-  } else {
-    [edgePath, labelX, labelY] = getSmoothStepPath({
-      sourceX,
-      sourceY,
-      sourcePosition,
-      targetX,
-      targetY,
-      targetPosition,
-      borderRadius: 18,
-      offset: 28,
-    });
-  }
+  }, [
+    id,
+    source,
+    target,
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    sourcePosition,
+    targetPosition,
+    pathStyle,
+    nodes,
+    edges,
+  ]);
 
   const markerId = `drendor-arrow-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
